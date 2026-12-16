@@ -17,4 +17,7 @@ public class MessDto
     public int MemberCount { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    // Filled by the mess service so the dashboard shows the mess and its people in one response.
+    public List<MessMemberDto> Members { get; set; } = new List<MessMemberDto>();
 }

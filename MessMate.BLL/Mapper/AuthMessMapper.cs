@@ -9,10 +9,19 @@ public class AuthMessMapper : Profile
 {
     public AuthMessMapper()
     {
-        // ManagerName and the member count live in other tables, so the service fills them.
+        // ManagerName, the member count and the member list live in other tables, so the service fills them.
         CreateMap<Mess, MessDto>()
             .ForMember(dest => dest.ManagerName, opt => opt.Ignore())
-            .ForMember(dest => dest.MemberCount, opt => opt.Ignore());
+            .ForMember(dest => dest.MemberCount, opt => opt.Ignore())
+            .ForMember(dest => dest.Members, opt => opt.Ignore());
+
+        // The create and update forms only carry the editable columns; Id and ManagerId stay in the service.
+        CreateMap<CreateMessDto, Mess>();
+        CreateMap<UpdateMessDto, Mess>();
+
+        // The invite search shows only what a manager needs to pick a person, never email or role.
+        CreateMap<User, UserSearchDto>()
+            .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.Id));
 
         // A member row is a User plus the day they joined, which is User.CreatedAt.
         CreateMap<User, MessMemberDto>()
