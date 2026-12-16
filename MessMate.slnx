@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MessMate.BLL/MessMate.BLL.csproj" />
+  <Project Path="MessMate.DAL/MessMate.DAL.csproj" />
+  <Project Path="MessMate/MessMate.csproj" />
+</Solution>
