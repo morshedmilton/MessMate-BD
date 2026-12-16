@@ -20,5 +20,8 @@ public class User
     // Nullable because a user has no mess until they create or join one.
     public int? MessId { get; set; }
 
+    // Filled with Include when the service needs the mess name; null until the user joins a mess.
+    public Mess? Mess { get; set; }
+
     public DateTime CreatedAt { get; set; }
 }

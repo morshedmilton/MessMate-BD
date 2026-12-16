@@ -20,6 +20,9 @@ public class MessInvitation
     // "Pending", "Accepted", "Rejected" or "Expired".
     public string Status { get; set; } = "Pending";
 
+    // Filled with Include so the invite response can show the mess name.
+    public Mess? Mess { get; set; }
+
     // Null for link invites that never expire.
     public DateTime? ExpiresAt { get; set; }
 

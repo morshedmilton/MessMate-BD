@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "mimosa-hook-status/v1",
+  "recordedAt": "2026-12-16T23:04:28.624Z",
+  "sessionId": "sess_dwf-dwfrun-c2432ecb-39f8-40d0-ae76-3b3c7fb545be-actor_5_1",
+  "event": "PostToolUse",
+  "toolName": "Edit",
+  "file": "C:/Users/morsh/AppData/Local/Temp/mmcheck/Program.cs",
+  "outcome": "clear",
+  "coverage": "complete",
+  "findingCount": 0,
+  "durationMs": 6,
+  "hostState": "hook_complete",
+  "reportHint": ".mimosa/reports/"
+}

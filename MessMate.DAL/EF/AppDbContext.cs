@@ -37,8 +37,9 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
         modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
         modelBuilder.Entity<User>().Property(u => u.IsEmailVerified).HasDefaultValue(false);
+        // The Mess navigation is named here so Include loads this FK and EF makes no shadow MessId1.
         modelBuilder.Entity<User>()
-            .HasOne<Mess>()
+            .HasOne(u => u.Mess)
             .WithMany()
             .HasForeignKey(u => u.MessId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -58,8 +59,9 @@ public class AppDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<MessInvitation>().HasIndex(i => i.InviteToken).IsUnique();
+        // Named navigation, same reason as User.Mess: Include needs it and no shadow FK should appear.
         modelBuilder.Entity<MessInvitation>()
-            .HasOne<Mess>()
+            .HasOne(i => i.Mess)
             .WithMany()
             .HasForeignKey(i => i.MessId)
             .OnDelete(DeleteBehavior.Restrict);
