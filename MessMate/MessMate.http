@@ -1,0 +1,6 @@
+@MessMate_HostAddress = http://localhost:5011
+
+GET {{MessMate_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
