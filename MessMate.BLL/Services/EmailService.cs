@@ -14,6 +14,7 @@ public class EmailService : IEmailService
     private readonly string _username;
     private readonly string _password;
     private readonly string _fromEmail;
+    private readonly string _fromName;
     private readonly ILogger<EmailService> _logger;
 
     public EmailService(IConfiguration configuration, ILogger<EmailService> logger)
@@ -26,6 +27,9 @@ public class EmailService : IEmailService
         _username = smtpSettings["Username"] ?? string.Empty;
         _password = smtpSettings["Password"] ?? string.Empty;
         _fromEmail = smtpSettings["FromEmail"] ?? string.Empty;
+
+        // The name the recipient sees in their inbox; "MessMate" is a safe default.
+        _fromName = smtpSettings["FromName"] ?? "MessMate";
 
         // TryParse keeps us off the configuration binder package; 587 is the usual submission port.
         _port = 587;
@@ -48,7 +52,7 @@ public class EmailService : IEmailService
         }
 
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress("MessMate", _fromEmail));
+        message.From.Add(new MailboxAddress(_fromName, _fromEmail));
         message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = $"MessMate {purpose} code";
 
