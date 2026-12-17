@@ -485,3 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Tooling state folders (mimosa hooks, not project code)
+.mimosa/
+
+# Local development settings (holds the real SMTP app password - never commit)
+MessMate/appsettings.Development.json
