@@ -10,22 +10,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace MessMate.BLL.Services
 {
-    // One small result for all four mess actions: most actions only need Success and Message,
-    // while create also fills Token and ExpiresAt so the client can replace the old JWT.
-    public class MessResult
-    {
-        public bool Success { get; set; }
-
-        public string Message { get; set; } = string.Empty;
-
-        public MessDto? Mess { get; set; }
-
-        // Only CreateMessAsync fills these two; the MessId claim changed, so a new token is needed.
-        public string Token { get; set; } = string.Empty;
-
-        public DateTime ExpiresAt { get; set; }
-    }
-
     public class MessService : IMessService
     {
         private readonly IMessRepository _messRepository;
@@ -142,15 +126,12 @@ namespace MessMate.BLL.Services
         public async Task<MessResult> UpdateMessAsync(int managerId, int messId, UpdateMessDto dto)
         {
             Mess? mess = await _messRepository.GetByIdAsync(messId);
-            if (mess == null)
+
+            // One answer for "no such mess" and "not your mess": a caller must not learn which
+            // mess ids exist, so both cases return the same sentence.
+            if (mess == null || mess.ManagerId != managerId)
             {
                 return Fail("Mess not found.");
-            }
-
-            // Only the manager of this exact mess may edit it; the id in the URL is not enough proof.
-            if (mess.ManagerId != managerId)
-            {
-                return Fail("Only the mess manager can update this mess.");
             }
 
             _mapper.Map(dto, mess);
@@ -164,14 +145,11 @@ namespace MessMate.BLL.Services
         public async Task<MessResult> RemoveMemberAsync(int managerId, int messId, int userId)
         {
             Mess? mess = await _messRepository.GetByIdAsync(messId);
-            if (mess == null)
+
+            // Same merged answer as UpdateMessAsync: no existence leak to another manager.
+            if (mess == null || mess.ManagerId != managerId)
             {
                 return Fail("Mess not found.");
-            }
-
-            if (mess.ManagerId != managerId)
-            {
-                return Fail("Only the mess manager can remove members.");
             }
 
             // Removing the manager would leave the mess with no owner, so it is refused.
