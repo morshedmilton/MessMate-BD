@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "mimosa-finding-ledger-batch/v1",
+  "batchId": "stop-20261217T000227925Z-27668-ab56025cfbc5",
+  "runId": "20261217T000227925Z-27668-ab56025cfbc5",
+  "runStatus": "completed",
+  "coverage": {
+    "status": "complete",
+    "reasons": [
+      {
+        "code": "baseline_partial",
+        "stage": "baseline",
+        "target": ".",
+        "detail": "baseline capture had enumeration or snapshot errors",
+        "affectsCompletion": false
+      }
+    ]
+  },
+  "source": {
+    "component": "zcode-hook",
+    "operationId": "Stop"
+  },
+  "revision": "a6641c15669df014ab671052318fe5c59997f699",
+  "diffHash": "bc2ff343a996a7bbb189b221ea7c1f709e237910f684711a02915f34b00a7662",
+  "rulesVersion": "unavailable",
+  "sessionHash": "38d65ea616b9d3fdf43bbfe816bb31d185a7ea745102b6751073f2a0a0c33fd7",
+  "reportRef": ".mimosa/reports/task-review-sess_dwf-dwfrun-c2432ecb-39f8-40d0-ae76-3b3c7fb545be-actor_8_1-20261217T000227925Z-27668-ab56025cfbc5.json",
+  "events": [],
+  "observedFindingIds": [],
+  "verifiedFiles": [
+    {
+      "file": "MessMate.BLL/Services/InvitationService.cs",
+      "direct": "complete",
+      "projectContext": "partial"
+    },
+    {
+      "file": "MessMate/Controllers/InvitationController.cs",
+      "direct": "complete",
+      "projectContext": "partial"
+    }
+  ],
+  "recordedAt": "2026-12-17T00:02:28.246Z"
+}

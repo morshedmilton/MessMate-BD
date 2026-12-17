@@ -1,8 +1,12 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using AutoMapper;
 using MessMate.BLL.DTOs.Mess;
 using MessMate.DAL.Model;
 using MessMate.DAL.Repositories;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 
 namespace MessMate.BLL.Services
 {
@@ -17,6 +21,11 @@ namespace MessMate.BLL.Services
         public InvitationDto? Invitation { get; set; }
 
         public InviteLinkResponseDto? Link { get; set; }
+
+        // Only the two accept flows fill these; joining a mess changes the MessId claim, so the old token is stale.
+        public string Token { get; set; } = string.Empty;
+
+        public DateTime ExpiresAt { get; set; }
     }
 
     public class InvitationService : IInvitationService
@@ -29,6 +38,10 @@ namespace MessMate.BLL.Services
         private readonly IUserRepository _userRepository;
         private readonly IMapper _mapper;
         private readonly string _clientBaseUrl;
+        private readonly string _jwtKey;
+        private readonly string _jwtIssuer;
+        private readonly string _jwtAudience;
+        private readonly int _jwtExpiryMinutes;
 
         public InvitationService(
             IMessRepository messRepository,
@@ -48,6 +61,26 @@ namespace MessMate.BLL.Services
             if (string.IsNullOrWhiteSpace(_clientBaseUrl))
             {
                 _clientBaseUrl = "http://localhost:5173";
+            }
+
+            // Same JwtSettings section AuthService and MessService read, so a token minted here validates the same way.
+            IConfigurationSection jwtSettings = configuration.GetSection("JwtSettings");
+            _jwtKey = jwtSettings["Key"] ?? string.Empty;
+            _jwtIssuer = jwtSettings["Issuer"] ?? string.Empty;
+            _jwtAudience = jwtSettings["Audience"] ?? string.Empty;
+
+            // Fail at startup with a readable message instead of a crypto error on the first accept.
+            if (string.IsNullOrWhiteSpace(_jwtKey))
+            {
+                throw new InvalidOperationException("JwtSettings:Key is missing from appsettings.json.");
+            }
+
+            // TryParse keeps us off the configuration binder package; a bad value falls back to one day.
+            _jwtExpiryMinutes = 1440;
+            string? expiryText = jwtSettings["ExpiryMinutes"];
+            if (int.TryParse(expiryText, out int expiryMinutes) && expiryMinutes > 0)
+            {
+                _jwtExpiryMinutes = expiryMinutes;
             }
         }
 
@@ -283,7 +316,12 @@ namespace MessMate.BLL.Services
 
             InvitationDto invitationDto = await BuildInvitationDtoAsync(invitation);
 
-            return Pass("You joined the mess.", invitationDto);
+            // Joining changes User.MessId, so the caller's old token has no MessId claim and the guard would block it.
+            InvitationResult result = Pass("You joined the mess. Use the new token because it carries the MessId claim.", invitationDto);
+            result.Token = BuildToken(user);
+            result.ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtExpiryMinutes);
+
+            return result;
         }
 
         public async Task<InvitationResult> RejectAsync(int invitationId, int userId)
@@ -357,7 +395,44 @@ namespace MessMate.BLL.Services
 
             InvitationDto invitationDto = await BuildInvitationDtoAsync(invitation);
 
-            return Pass("You joined the mess. Log in again to get a token with the MessId claim.", invitationDto);
+            // Same reason as AcceptAsync: the token held while accepting still has the old, empty MessId claim.
+            InvitationResult result = Pass("You joined the mess. Use the new token because it carries the MessId claim.", invitationDto);
+            result.Token = BuildToken(user);
+            result.ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtExpiryMinutes);
+
+            return result;
+        }
+
+        private string BuildToken(User user)
+        {
+            // Same claims BuildToken in AuthService and MessService writes, so the guard reads MessId the same way.
+            List<Claim> claims = new List<Claim>();
+            claims.Add(new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()));
+            claims.Add(new Claim(ClaimTypes.Name, user.Username));
+            claims.Add(new Claim(ClaimTypes.Role, user.Role));
+
+            string messIdText = string.Empty;
+            if (user.MessId.HasValue)
+            {
+                messIdText = user.MessId.Value.ToString();
+            }
+
+            claims.Add(new Claim("MessId", messIdText));
+
+            // Same key and algorithm Program.cs validates with, so the new token works right away.
+            SymmetricSecurityKey securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtKey));
+            SigningCredentials credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+            JwtSecurityToken token = new JwtSecurityToken(
+                issuer: _jwtIssuer,
+                audience: _jwtAudience,
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(_jwtExpiryMinutes),
+                signingCredentials: credentials);
+
+            JwtSecurityTokenHandler handler = new JwtSecurityTokenHandler();
+
+            return handler.WriteToken(token);
         }
 
         private bool IsExpired(MessInvitation invitation)

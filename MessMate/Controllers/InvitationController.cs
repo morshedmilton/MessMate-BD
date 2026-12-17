@@ -119,7 +119,8 @@ namespace MessMate.Controllers
                 return BadRequest(new { message = result.Message });
             }
 
-            return Ok(new { message = result.Message, invitation = result.Invitation });
+            // The refreshed token travels with the accepted invite, because the MessId claim just changed.
+            return Ok(new { message = result.Message, invitation = result.Invitation, token = result.Token, expiresAt = result.ExpiresAt });
         }
 
         [HttpPost("{id}/reject")]
@@ -152,7 +153,8 @@ namespace MessMate.Controllers
                 return BadRequest(new { message = result.Message });
             }
 
-            return Ok(new { message = result.Message, invitation = result.Invitation });
+            // Same as accept-by-id: hand back a token that already carries the joined MessId.
+            return Ok(new { message = result.Message, invitation = result.Invitation, token = result.Token, expiresAt = result.ExpiresAt });
         }
     }
 }
