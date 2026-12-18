@@ -6,10 +6,10 @@ namespace MessMate.BLL;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddBll(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddBll(this IServiceCollection services, string connectionString, string databaseProvider = "SqlServer")
     {
         // The BLL needs the database, so DAL is registered first.
-        services.AddDal(connectionString);
+        services.AddDal(connectionString, databaseProvider);
 
         services.AddAuthMessBll();
         services.AddMealBll();

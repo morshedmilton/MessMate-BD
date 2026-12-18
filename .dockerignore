@@ -1,0 +1,22 @@
+# Build output and local tooling never belong in the image.
+**/bin/
+**/obj/
+.git/
+.gitignore
+.github/
+.mimosa/
+.zcode/
+.vs/
+.vscode/
+.idea/
+reviews/
+artifacts/
+postman/
+*.md
+
+# Local settings and secrets stay on the machine; the cloud gets env vars instead.
+appsettings.Development.json
+**/appsettings.Development.json
+.env*
+.secrets/
+*.user
