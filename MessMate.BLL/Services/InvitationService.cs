@@ -309,6 +309,14 @@ namespace MessMate.BLL.Services
             }
 
             user.MessId = invitation.MessId;
+
+            // A manager who joins somebody else's mess is only a boarder there, so the role follows
+            // the membership and the new token is built with the corrected role.
+            if (invitation.Mess != null && invitation.Mess.ManagerId != user.Id)
+            {
+                user.Role = "Boarder";
+            }
+
             await _userRepository.UpdateAsync(user);
 
             invitation.Status = "Accepted";
@@ -388,6 +396,14 @@ namespace MessMate.BLL.Services
             }
 
             user.MessId = invitation.MessId;
+
+            // A manager who joins somebody else's mess is only a boarder there, so the role follows
+            // the membership and the new token is built with the corrected role.
+            if (invitation.Mess != null && invitation.Mess.ManagerId != user.Id)
+            {
+                user.Role = "Boarder";
+            }
+
             await _userRepository.UpdateAsync(user);
 
             invitation.Status = "Accepted";
