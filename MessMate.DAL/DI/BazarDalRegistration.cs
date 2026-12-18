@@ -1,12 +1,15 @@
+using MessMate.DAL.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace MessMate.DAL.DI;
-
-public static class BazarDalRegistration
+namespace MessMate.DAL.DI
 {
-    public static IServiceCollection AddBazarDal(this IServiceCollection services)
+    public static class BazarDalRegistration
     {
-        // registered by member 3 (bazar + deposits)
-        return services;
+        public static IServiceCollection AddBazarDal(this IServiceCollection services)
+        {
+            // M3's slice only: the bazar and deposit repository
+            services.AddScoped<IBazarRepository, BazarRepository>();
+            return services;
+        }
     }
 }
