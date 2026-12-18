@@ -8,7 +8,7 @@ namespace MessMate.BLL.DTOs.Bazar
         public decimal Amount { get; set; }
 
         [Required]
-        public DateOnly DepositDate { get; set; }
+        public DateOnly? DepositDate { get; set; }
 
         [StringLength(200)]
         public string Note { get; set; } = string.Empty;

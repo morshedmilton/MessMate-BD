@@ -26,6 +26,7 @@ namespace MessMate.BLL.Services
             MemberDeposit deposit = _mapper.Map<MemberDeposit>(dto);
 
             // The depositor and mess come from the JWT, never from the body.
+            deposit.DepositDate = dto.DepositDate!.Value;
             deposit.MessId = messId;
             deposit.UserId = userId;
 

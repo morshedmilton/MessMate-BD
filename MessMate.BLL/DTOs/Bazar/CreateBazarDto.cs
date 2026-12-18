@@ -5,7 +5,7 @@ namespace MessMate.BLL.DTOs.Bazar
     public class CreateBazarDto
     {
         [Required]
-        public DateOnly ExpenseDate { get; set; }
+        public DateOnly? ExpenseDate { get; set; }
 
         [Required]
         [StringLength(500)]

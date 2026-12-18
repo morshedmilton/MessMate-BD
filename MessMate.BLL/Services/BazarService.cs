@@ -26,6 +26,7 @@ namespace MessMate.BLL.Services
             BazarExpense bazar = _mapper.Map<BazarExpense>(dto);
 
             // Buyer and mess come from the JWT, never from the body, so nobody can add a bazar for someone else.
+            bazar.ExpenseDate = dto.ExpenseDate!.Value;
             bazar.MessId = messId;
             bazar.BuyerUserId = userId;
 
@@ -100,7 +101,12 @@ namespace MessMate.BLL.Services
             }
 
             // The bazar and its deposit are saved in one go, so one can never exist without the other.
-            await _bazarRepository.ApproveBazarAsync(bazar, autoDeposit);
+            // The conditional update returns false when a concurrent request approved it first.
+            bool approved = await _bazarRepository.ApproveBazarAsync(bazar, autoDeposit);
+            if (approved == false)
+            {
+                return Fail("Only a pending bazar can be approved.");
+            }
 
             BazarResult result = new BazarResult();
             result.Success = true;

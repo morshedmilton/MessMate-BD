@@ -12,7 +12,8 @@ namespace MessMate.DAL.Repositories
 
         Task<BazarExpense?> GetBazarByIdAsync(int id, int messId);
 
-        Task ApproveBazarAsync(BazarExpense bazar, MemberDeposit? autoDeposit);
+        // Returns false when another request already approved (or rejected) this bazar.
+        Task<bool> ApproveBazarAsync(BazarExpense bazar, MemberDeposit? autoDeposit);
 
         Task UpdateBazarAsync(BazarExpense bazar);
 
@@ -65,17 +66,36 @@ namespace MessMate.DAL.Repositories
             return bazar;
         }
 
-        public async Task ApproveBazarAsync(BazarExpense bazar, MemberDeposit? autoDeposit)
+        public async Task<bool> ApproveBazarAsync(BazarExpense bazar, MemberDeposit? autoDeposit)
         {
             // The bazar and its auto-deposit are saved together, so one can never exist without the other.
-            _context.BazarExpenses.Update(bazar);
+            await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            // The tracked copy would issue an unconditional UPDATE, so let the conditional one below be the only writer.
+            _context.Entry(bazar).State = EntityState.Detached;
+
+            // A single conditional UPDATE is atomic: only one concurrent approval can move Pending to Approved.
+            int updated = await _context.BazarExpenses
+                .Where(b => b.Id == bazar.Id && b.MessId == bazar.MessId && b.Status == "Pending")
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(b => b.Status, "Approved")
+                    .SetProperty(b => b.ApprovedByUserId, bazar.ApprovedByUserId));
+
+            if (updated == 0)
+            {
+                await transaction.RollbackAsync();
+                return false;
+            }
 
             if (autoDeposit != null)
             {
                 await _context.MemberDeposits.AddAsync(autoDeposit);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return true;
         }
 
         public async Task UpdateBazarAsync(BazarExpense bazar)
