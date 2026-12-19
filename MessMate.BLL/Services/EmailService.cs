@@ -16,10 +16,16 @@ public class EmailService : IEmailService
     private readonly string _fromEmail;
     private readonly string _fromName;
     private readonly ILogger<EmailService> _logger;
+    // Only local Development may print the OTP; deployed logs (Render) must never hold a live code.
+    private readonly bool _isDevelopment;
 
     public EmailService(IConfiguration configuration, ILogger<EmailService> logger)
     {
         _logger = logger;
+
+        // Both env vars are absent in production, so anything other than Development counts as production.
+        string environmentName = configuration["ASPNETCORE_ENVIRONMENT"] ?? configuration["DOTNET_ENVIRONMENT"] ?? "Production";
+        _isDevelopment = string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase);
 
         // SmtpSettings is read once here so every send uses the same config values.
         var smtpSettings = configuration.GetSection("SmtpSettings");
@@ -46,8 +52,7 @@ public class EmailService : IEmailService
         if (IsSmtpConfigured() == false)
         {
             _logger.LogWarning("SMTP is not configured. Write a real app password in appsettings to send real mail.");
-            // One exact line so automated tests can read the code from the process output.
-            Console.WriteLine($"[OTP] {toEmail} {otpCode} {purpose}");
+            WriteDevelopmentOtpLine(toEmail, otpCode, purpose);
             return;
         }
 
@@ -76,8 +81,16 @@ public class EmailService : IEmailService
         catch (Exception ex)
         {
             // The account and OTP row are already saved, so a blocked mail server must not fail the request.
-            // Same console line as the unconfigured fallback, so the operator can still read the code in Render logs.
-            _logger.LogWarning(ex, "SMTP send failed for {Email}. Falling back to the console OTP line.", toEmail);
+            _logger.LogWarning(ex, "SMTP send failed for {Email}.", toEmail);
+            WriteDevelopmentOtpLine(toEmail, otpCode, purpose);
+        }
+    }
+
+    private void WriteDevelopmentOtpLine(string toEmail, string otpCode, string purpose)
+    {
+        // One exact line so local automated tests can read the code from the process output.
+        if (_isDevelopment)
+        {
             Console.WriteLine($"[OTP] {toEmail} {otpCode} {purpose}");
         }
     }
