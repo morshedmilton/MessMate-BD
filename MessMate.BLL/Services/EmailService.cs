@@ -61,13 +61,24 @@ public class EmailService : IEmailService
                     "It expires in 10 minutes. If you did not ask for it, ignore this email.";
         message.Body = body;
 
-        using (var client = new SmtpClient())
+        // Render free blocks outbound SMTP, so a connect can hang forever; 10 seconds keeps register and login fast.
+        using var sendTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        try
         {
+            using var client = new SmtpClient();
+            client.Timeout = 10_000;
             // Auto picks SSL on 465 and STARTTLS on 587, so one setting works for both hosts.
-            await client.ConnectAsync(_host, _port, SecureSocketOptions.Auto);
-            await client.AuthenticateAsync(_username, _password);
-            await client.SendAsync(message);
-            await client.DisconnectAsync(true);
+            await client.ConnectAsync(_host, _port, SecureSocketOptions.Auto, sendTimeout.Token);
+            await client.AuthenticateAsync(_username, _password, sendTimeout.Token);
+            await client.SendAsync(message, sendTimeout.Token);
+            await client.DisconnectAsync(true, sendTimeout.Token);
+        }
+        catch (Exception ex)
+        {
+            // The account and OTP row are already saved, so a blocked mail server must not fail the request.
+            // Same console line as the unconfigured fallback, so the operator can still read the code in Render logs.
+            _logger.LogWarning(ex, "SMTP send failed for {Email}. Falling back to the console OTP line.", toEmail);
+            Console.WriteLine($"[OTP] {toEmail} {otpCode} {purpose}");
         }
     }
 
