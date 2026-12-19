@@ -57,6 +57,17 @@ else
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var jwtKey = jwtSettings["Key"] ?? string.Empty;
 
+// The committed appsettings key is public, so a deployed API must refuse to sign tokens with it or a weak key.
+if (!builder.Environment.IsDevelopment())
+{
+    string loweredJwtKey = jwtKey.ToLowerInvariant();
+    bool looksLikePlaceholder = loweredJwtKey.Contains("replace_this") || loweredJwtKey.Contains("placeholder") || loweredJwtKey.Contains("change_me");
+    if (jwtKey.Length < 32 || looksLikePlaceholder)
+    {
+        throw new InvalidOperationException("JwtSettings:Key must be a real secret of at least 32 characters outside Development.");
+    }
+}
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
