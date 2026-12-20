@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MessMate BD Full API (M1 + M2 + M3 + M4 pending)",
-    "description": "Merged MessMate BD API collection: M1 (Auth, Mess, Invitations) + M2 (Meals, Meal Off) + M3 (Bazar, Deposits) are live, and the 7 M4 billing routes sit in the '[Pending M4 Merge]' folder as skipped templates.\n\nAuth: the collection-level Test script auto-saves every JWT it sees in a response (`token`) into managerToken / boarderToken / manager2Token / boarder2Token / boarder3Token, picked from the request name. `{{baseUrl}}` comes from the selected environment (live: https://messmate-bd.onrender.com, local: http://localhost:5011).\n\nFixture needed on the target database (verified accounts, password Passw0rd!A unless noted): manager1@test.local (Manager One, MessManager, in the main test mess), boarder1@test.local (Boarder One, Boarder, same mess), manager2@test.local (Manager Two, MessManager, no mess), boarder2@test.local and boarder3@test.local (Boarders, no mess). Register creates its own throwaway smoke user each run; OTP verification of the fixture accounts is done once when the fixture is seeded.\n\nRun live: npx newman run postman/MessMate_Full_API.postman_collection.json -e postman/messmate-live.postman_environment.json --reporters cli,htmlextra",
+    "description": "Merged MessMate BD API collection: M1 (Auth, Mess, Invitations) + M2 (Meals, Meal Off) + M3 (Bazar, Deposits) are live, and the 7 M4 billing routes sit in the '[Pending M4 Merge]' folder as skipped templates.\n\nAuth: the collection-level Test script auto-saves every JWT it sees in a response (`token`) into managerToken / boarderToken / manager2Token / boarder2Token / boarder3Token, picked from the request name. `{{baseUrl}}` comes from the selected environment (live: https://messmate-bd-live.onrender.com, local: http://localhost:5011).\n\nFixture needed on the target database (verified accounts, password Passw0rd!A unless noted): manager1@test.local (Manager One, MessManager, in the main test mess), boarder1@test.local (Boarder One, Boarder, same mess), manager2@test.local (Manager Two, MessManager, no mess), boarder2@test.local and boarder3@test.local (Boarders, no mess). Register creates its own throwaway smoke user each run; OTP verification of the fixture accounts is done once when the fixture is seeded.\n\nRun live: npx newman run postman/MessMate_Full_API.postman_collection.json -e postman/messmate-live.postman_environment.json --reporters cli,htmlextra",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -48,7 +48,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://messmate-bd.onrender.com"
+      "value": "https://messmate-bd-live.onrender.com"
     },
     {
       "key": "fixturePassword",
