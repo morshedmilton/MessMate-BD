@@ -1,11 +1,11 @@
 # MessMate BD API Documentation
 
-The backend is a .NET 10 ASP.NET Core Web API in `MessMate-BD`. The controllers for M1 to M3 are in `MessMate/Controllers/*.cs`. M4 controllers do not exist yet.
+The backend is a .NET 10 ASP.NET Core Web API in `MessMate-BD`. All controllers for M1 to M4 live in `MessMate/Controllers/*.cs`.
 
 - Live base URL: `https://messmate-bd-live.onrender.com` (Render free, Singapore)
 - Local base URL: `http://localhost:5011` (see `MessMate/Properties/launchSettings.json`)
 - Postman: `postman/MessMate_Full_API.postman_collection.json` with `postman/messmate-live.postman_environment.json` and `postman/messmate-local.postman_environment.json`
-- Last live run (2026-12-19): 67 requests, 107 assertions, 0 failed, 7 M4 templates skipped. The report is `artifacts/newman-report.html` in `MessMate-BD-Web`.
+- Last live M1 to M3 Newman run (2026-12-19): 67 requests, 107 assertions, 0 failed (`artifacts/newman-report.html` in `MessMate-BD-Web`). M4 merged into `main` on 2026-12-20 with 62 integration checks passing before merge (`reviews/PR_M4_Billing_Audit_Report.md`), and all 39 endpoints are now enabled in the Postman collection.
 
 ## How auth works
 
@@ -137,24 +137,33 @@ Create body: `{ amount, depositDate: "YYYY-MM-DD", note }`.
 
 ---
 
-## M4: Utility Bills and Monthly Statement (7 endpoints) - Pending M4 Merge
+## M4: Utility Bills and Monthly Statement (7 endpoints) - LIVE
 
-Status: not implemented in the backend and not deployed. By contract (`ENABLE_M4_BILLING_API = false` in `MessMate-BD-Web/src/config/features.ts`) the UI runs in preview mode and sends zero billing requests. The Postman collection has these seven routes in the `[Pending M4 Merge] Utility Bills & Monthly Statement` folder, skipped while `enableM4=false`. The paths and bodies below are assumed, taken from `docs/full project overview for (ai agents).md` lines 149-199 and `MessMate-BD-Web/src/api/billing.ts`. Reconcile them when Member 4's controllers merge (see `M4_HOOKUP_GUIDE.md`).
+### Utility Bills (4)
 
-| # | Method | Path | Role | Assumed body | Assumed success |
-| --- | --- | --- | --- | --- | --- |
-| 1 | POST | `/api/utilitybills` | `MessManager` | `{ month: "YYYY-MM", category: "Rent" \| "Gas" \| "Electricity" \| "Maid" \| "Wifi" \| "Other", amount, note? }` | 201 `UtilityBillDto` |
-| 2 | GET | `/api/utilitybills?month=YYYY-MM` | Member | none | 200 `UtilityBillDto[]` |
-| 3 | PUT | `/api/utilitybills/{id}` | `MessManager` | `{ category, amount, note? }` | 200 `UtilityBillDto` |
-| 4 | DELETE | `/api/utilitybills/{id}` | `MessManager` | none | 200 or 204 |
-| 5 | POST | `/api/statements/generate?month=YYYY-MM` | `MessManager` | none | 200 `MonthlyStatementDto[]` |
-| 6 | GET | `/api/statements?month=YYYY-MM` | Member | none | 200 `MonthlyStatementDto[]` |
-| 7 | GET | `/api/statements/my?month=YYYY-MM` | Member | none | 200 `MonthlyStatementDto` |
+| Method | Path | Auth | Purpose | Success |
+| --- | --- | --- | --- | --- |
+| POST | `/api/utilitybills` | Bearer, `MessManager` | Add a fixed utility bill for a month | 201 `UtilityBillDto`; 400 invalid month, category or amount; 403 boarder |
+| GET | `/api/utilitybills?month=YYYY-MM` | Bearer, member | Utility bills of the mess in that month | 200 `UtilityBillDto[]`; 400 bad month format |
+| PUT | `/api/utilitybills/{id}` | Bearer, `MessManager` | Update category, amount or note on a bill | 200 `UtilityBillDto`; 400 invalid category or amount; 403 boarder; 404 unknown id |
+| DELETE | `/api/utilitybills/{id}` | Bearer, `MessManager` | Delete a utility bill | 204 No Content; 403 boarder; 404 unknown id |
 
-Assumed `UtilityBillDto`: `{ id, messId, month, category, amount, note, addedByUserId, createdAt }`.
-Assumed `MonthlyStatementDto`: `{ id, messId, userId, month, totalMeals, mealRate, mealCost, utilityShare, totalDeposit, finalBalance, generatedAt }` (the overview also lists `memberName` and `balanceStatus: Refundable | Payable | Settled`).
-Statement rules (overview lines 95-101): meal rate = approved bazar ÷ total meals; meal cost = member meals × meal rate; utility share = fixed bills ÷ member count (equal for everyone); balance = total deposits − (meal cost + utility share); the sum of all balances is ৳0.00.
-Note: the Neon schema already has `FixedUtilityBills` and `MonthlyStatements` tables because `EnsureCreated()` built them from the M4 model shells. `EnsureCreated()` does not alter existing tables, so after the M4 merge either recreate the Neon database or add EF migrations (see `M4_HOOKUP_GUIDE.md`).
+Bodies and fields:
+- Create body: `{ month: "YYYY-MM", category, amount, note? }`. `category` must be `Rent`, `Gas`, `Electricity`, `Maid`, `Wifi`, or `Other`. `amount` must be positive (`0.01` minimum) with up to 2 decimal places. `month` rejects `9999-12`.
+- Update body: `{ category, amount, note? }`.
+- `UtilityBillDto`: `{ id, messId, month, category, amount, note, addedByUserId, createdAt }`. When `note` is omitted or null, it is stored as `""`.
+
+### Monthly Statements (3)
+
+| Method | Path | Auth | Purpose | Success |
+| --- | --- | --- | --- | --- |
+| POST | `/api/statements/generate?month=YYYY-MM` | Bearer, `MessManager` | Compute and save statements for all active mess members (replaces old statements for that month) | 200 `MonthlyStatementDto[]`; 400 bad month format or no mess members; 403 boarder |
+| GET | `/api/statements?month=YYYY-MM` | Bearer, member | All saved statements of the mess for that month | 200 `MonthlyStatementDto[]`; 400 bad month format |
+| GET | `/api/statements/my?month=YYYY-MM` | Bearer, member | The caller's own saved statement for that month | 200 `MonthlyStatementDto`; 400 bad month format; 404 statement not found |
+
+`MonthlyStatementDto`: `{ id, messId, userId, memberName, month, totalMeals, mealRate, mealCost, utilityShare, totalDeposit, finalBalance, balanceStatus, generatedAt }`.
+- `balanceStatus` is `"Refundable"` (`finalBalance > 0`), `"Payable"` (`finalBalance < 0`), or `"Settled"` (`finalBalance == 0`).
+- Statement rules: meal rate = approved bazar / total meals (`0` when total meals is `0`). Meals and deposits from users who left the mess are excluded. Utility bills are split equally across active members. Cumulative rounding (2 decimal places, away from zero) keeps total meal cost equal to approved bazar and total utility share equal to total utility bills. `finalBalance = totalDeposit - (mealCost + utilityShare)`.
 
 ---
 
@@ -165,5 +174,5 @@ Note: the Neon schema already has `FixedUtilityBills` and `MonthlyStatements` ta
 | M1 Auth, Mess, Invitations | 18 | LIVE | Passed |
 | M2 Meals, Meal Off | 7 | LIVE | Passed |
 | M3 Bazar, Deposits | 7 | LIVE | Passed |
-| M4 Utility Bills, Statement | 7 | Pending M4 Merge | Skipped (routes not deployed) |
-| Total | 39 | 32 live | 67 requests, 107 assertions, 0 failed |
+| M4 Utility Bills, Statement | 7 | LIVE | Merged (62/62 pre-merge checks passed) |
+| Total | 39 | 39 of 39 live | All 39 endpoints active in Postman |

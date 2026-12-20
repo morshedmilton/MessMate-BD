@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "MessMate BD Full API (M1 + M2 + M3 + M4 pending)",
-    "description": "Merged MessMate BD API collection: M1 (Auth, Mess, Invitations) + M2 (Meals, Meal Off) + M3 (Bazar, Deposits) are live, and the 7 M4 billing routes sit in the '[Pending M4 Merge]' folder as skipped templates.\n\nAuth: the collection-level Test script auto-saves every JWT it sees in a response (`token`) into managerToken / boarderToken / manager2Token / boarder2Token / boarder3Token, picked from the request name. `{{baseUrl}}` comes from the selected environment (live: https://messmate-bd-live.onrender.com, local: http://localhost:5011).\n\nFixture needed on the target database (verified accounts, password Passw0rd!A unless noted): manager1@test.local (Manager One, MessManager, in the main test mess), boarder1@test.local (Boarder One, Boarder, same mess), manager2@test.local (Manager Two, MessManager, no mess), boarder2@test.local and boarder3@test.local (Boarders, no mess). Register creates its own throwaway smoke user each run; OTP verification of the fixture accounts is done once when the fixture is seeded.\n\nRun live: npx newman run postman/MessMate_Full_API.postman_collection.json -e postman/messmate-live.postman_environment.json --reporters cli,htmlextra",
+    "name": "MessMate BD Full API (M1 + M2 + M3 + M4)",
+    "description": "Merged MessMate BD API collection covering all 39 endpoints: M1 (Auth, Mess, Invitations), M2 (Meals, Meal Off), M3 (Bazar, Deposits), and M4 (Utility Bills, Monthly Statements).\n\nAuth: the collection-level Test script auto-saves every JWT it sees in a response (`token`) into managerToken / boarderToken / manager2Token / boarder2Token / boarder3Token, picked from the request name. `{{baseUrl}}` comes from the selected environment (live: https://messmate-bd-live.onrender.com, local: http://localhost:5011).\n\nFixture needed on the target database (verified accounts, password Passw0rd!A unless noted): manager1@test.local (Manager One, MessManager, in the main test mess), boarder1@test.local (Boarder One, Boarder, same mess), manager2@test.local (Manager Two, MessManager, no mess), boarder2@test.local and boarder3@test.local (Boarders, no mess). Register creates its own throwaway smoke user each run; OTP verification of the fixture accounts is done once when the fixture is seeded.\n\nRun live: npx newman run postman/MessMate_Full_API.postman_collection.json -e postman/messmate-live.postman_environment.json --reporters cli,htmlextra",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -167,12 +167,12 @@
       "value": ""
     },
     {
-      "key": "m4BillId",
+      "key": "billId",
       "value": ""
     },
     {
       "key": "enableM4",
-      "value": "false"
+      "value": "true"
     }
   ],
   "item": [
@@ -3453,22 +3453,8 @@
       ]
     },
     {
-      "name": "[Pending M4 Merge] Utility Bills & Monthly Statement",
-      "description": "Seven route templates for Member 4's billing backend (not merged yet; ENABLE_M4_BILLING_API = false in MessMate-BD-Web). Set the collection variable enableM4=true (after the M4 merge) to send them. While it is false the folder skips every request, so live runs stay green.",
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// M4 is paused by contract: skip these templates until the backend routes exist.",
-              "if (String(pm.collectionVariables.get('enableM4')).toLowerCase() !== 'true') {",
-              "    pm.execution.skipRequest();",
-              "}"
-            ]
-          }
-        }
-      ],
+      "name": "M4 - Utility Bills & Monthly Statements",
+      "description": "Member 4 live billing endpoints from UtilityBillController and StatementController. Tokens come from the M1 login requests.",
       "item": [
         {
           "name": "M4 1. Create utility bill (manager)",
@@ -3517,10 +3503,17 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"answered 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"bill id returned\", function () {",
+                  "pm.test(\"utility bill fields are returned and billId is saved\", function () {",
                   "    var body = pm.response.json();",
                   "    pm.expect(body.id).to.be.a('number');",
-                  "    pm.collectionVariables.set('m4BillId', String(body.id));",
+                  "    pm.expect(body.messId).to.be.a('number');",
+                  "    pm.expect(body.month).to.eql(pm.collectionVariables.get('month'));",
+                  "    pm.expect(body.category).to.eql('Rent');",
+                  "    pm.expect(body.amount).to.eql(12000);",
+                  "    pm.expect(body.note).to.eql('House rent');",
+                  "    pm.expect(body.addedByUserId).to.be.a('number');",
+                  "    pm.expect(body.createdAt).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('billId', String(body.id));",
                   "});"
                 ]
               }
@@ -3566,7 +3559,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                  "pm.test(\"returns an array containing the created bill\", function () {",
+                  "    var list = pm.response.json();",
+                  "    var id = Number(pm.collectionVariables.get('billId'));",
+                  "    pm.expect(list).to.be.an('array');",
+                  "    pm.expect(list.some(function (b) { return b.id === id; })).to.eql(true);",
+                  "});"
                 ]
               }
             }
@@ -3583,14 +3581,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/utilitybills/{{m4BillId}}",
+              "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "utilitybills",
-                "{{m4BillId}}"
+                "{{billId}}"
               ]
             },
             "auth": {
@@ -3619,53 +3617,21 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"updated bill fields match\", function () {",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('billId')));",
+                  "    pm.expect(body.category).to.eql('Electricity');",
+                  "    pm.expect(body.amount).to.eql(2350);",
+                  "    pm.expect(body.note).to.eql('Monthly bill');",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "M4 4. Delete utility bill (manager)",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/utilitybills/{{m4BillId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "utilitybills",
-                "{{m4BillId}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200 or 204\", function () { pm.expect([200, 204]).to.include(pm.response.code); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "M4 5. Generate monthly statements (manager)",
+          "name": "M4 4. Generate monthly statements (manager)",
           "request": {
             "method": "POST",
             "header": [],
@@ -3704,14 +3670,31 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns the generated list\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                  "pm.test(\"returns generated statements with DTO fields\", function () {",
+                  "    var list = pm.response.json();",
+                  "    pm.expect(list).to.be.an('array').and.not.empty;",
+                  "    var s = list[0];",
+                  "    pm.expect(s.id).to.be.a('number');",
+                  "    pm.expect(s.messId).to.be.a('number');",
+                  "    pm.expect(s.userId).to.be.a('number');",
+                  "    pm.expect(s.memberName).to.be.a('string').and.not.empty;",
+                  "    pm.expect(s.month).to.eql(pm.collectionVariables.get('month'));",
+                  "    pm.expect(s.totalMeals).to.be.a('number');",
+                  "    pm.expect(s.mealRate).to.be.a('number');",
+                  "    pm.expect(s.mealCost).to.be.a('number');",
+                  "    pm.expect(s.utilityShare).to.be.a('number').and.above(0);",
+                  "    pm.expect(s.totalDeposit).to.be.a('number');",
+                  "    pm.expect(s.finalBalance).to.be.a('number');",
+                  "    pm.expect(['Refundable', 'Payable', 'Settled']).to.include(s.balanceStatus);",
+                  "    pm.expect(s.generatedAt).to.be.a('string').and.not.empty;",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "M4 6. Get all statements of the month",
+          "name": "M4 5. Get all statements of the month",
           "request": {
             "method": "GET",
             "header": [],
@@ -3749,14 +3732,19 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                  "pm.test(\"returns statements array\", function () {",
+                  "    var list = pm.response.json();",
+                  "    pm.expect(list).to.be.an('array').and.not.empty;",
+                  "    pm.expect(list[0].month).to.eql(pm.collectionVariables.get('month'));",
+                  "    pm.expect(['Refundable', 'Payable', 'Settled']).to.include(list[0].balanceStatus);",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "M4 7. Get my statement",
+          "name": "M4 6. Get my statement",
           "request": {
             "method": "GET",
             "header": [],
@@ -3794,7 +3782,53 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"returns boarder statement details\", function () {",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(body.month).to.eql(pm.collectionVariables.get('month'));",
+                  "    pm.expect(body.memberName).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.finalBalance).to.be.a('number');",
+                  "    pm.expect(['Refundable', 'Payable', 'Settled']).to.include(body.balanceStatus);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M4 7. Delete utility bill (manager)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "utilitybills",
+                "{{billId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{managerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answered 204\", function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
