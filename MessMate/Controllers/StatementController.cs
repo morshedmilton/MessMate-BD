@@ -36,11 +36,9 @@ namespace MessMate.Controllers
                 return BadRequest(new { message = ex.Message });
             }
             catch (InvalidOperationException ex) when (
-                ex.Message == "No mess members found." ||
-                ex.Message == "Monthly records contain former mess members." ||
-                ex.Message == "Cannot distribute bazar expenses without meals.")
+                ex.Message == "No mess members found.")
             {
-                return Conflict(new { message = ex.Message });
+                return BadRequest(new { message = ex.Message });
             }
         }
 

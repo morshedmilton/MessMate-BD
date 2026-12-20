@@ -52,12 +52,9 @@ namespace MessMate.BLL.Services
 
             var memberIds = members.Select(u => u.Id).ToList();
 
-            if (meals.Any(m => !memberIds.Contains(m.UserId)) ||
-                deposits.Any(d => !memberIds.Contains(d.UserId)))
-            {
-                throw new InvalidOperationException(
-                    "Monthly records contain former mess members.");
-            }
+            // Exclude records from users who are no longer active members of this mess.
+            meals = meals.Where(m => memberIds.Contains(m.UserId)).ToList();
+            deposits = deposits.Where(d => memberIds.Contains(d.UserId)).ToList();
 
             decimal totalMeals = meals.Sum(m => m.TotalMeals);
             decimal totalBazar = bazar.Sum(b => b.Amount);
@@ -68,11 +65,6 @@ namespace MessMate.BLL.Services
             if (totalMeals > 0)
             {
                 mealRate = totalBazar / totalMeals;
-            }
-            else if (totalBazar > 0)
-            {
-                throw new InvalidOperationException(
-                    "Cannot distribute bazar expenses without meals.");
             }
 
             var statements = new List<MonthlyStatement>();
