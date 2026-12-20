@@ -21,7 +21,7 @@ namespace MessMate.BLL.Services
             _mapper = mapper;
         }
 
-        public async Task<BazarDto> CreateBazarAsync(int userId, int messId, CreateBazarDto dto)
+        public async Task<BazarDto> CreateBazarAsync(int userId, int messId, string role, CreateBazarDto dto)
         {
             BazarExpense bazar = _mapper.Map<BazarExpense>(dto);
 
@@ -30,11 +30,31 @@ namespace MessMate.BLL.Services
             bazar.MessId = messId;
             bazar.BuyerUserId = userId;
 
-            // Every bazar waits for the manager, so nobody can approve their own spending silently.
+            // Start Pending so the atomic Pending->Approved transition can reuse ApproveBazarAsync safely.
             bazar.Status = "Pending";
             bazar.CreatedAt = DateTime.UtcNow;
 
             await _bazarRepository.AddBazarAsync(bazar);
+
+            // A MessManager's own entry is trusted immediately, so auto-approve it in the same transaction flow.
+            if (string.Equals(role, "MessManager", StringComparison.OrdinalIgnoreCase))
+            {
+                bazar.Status = "Approved";
+                bazar.ApprovedByUserId = userId;
+
+                MemberDeposit? autoDeposit = BuildAutoDeposit(bazar, userId);
+
+                bool approved = await _bazarRepository.ApproveBazarAsync(bazar, autoDeposit);
+                if (approved == false)
+                {
+                    // Reflect persisted state if another request approved this entry first.
+                    BazarExpense? latest = await _bazarRepository.GetBazarByIdAsync(bazar.Id, messId);
+                    if (latest != null)
+                    {
+                        bazar = latest;
+                    }
+                }
+            }
 
             BazarDto result = await BuildBazarDtoAsync(bazar);
             return result;
@@ -82,23 +102,8 @@ namespace MessMate.BLL.Services
             bazar.Status = "Approved";
             bazar.ApprovedByUserId = managerUserId;
 
-            MemberDeposit? autoDeposit = null;
-
             // The buyer paid from their own pocket, so the mess owes them: credit it as an approved deposit.
-            if (bazar.PaidFrom == "PersonalPocket")
-            {
-                autoDeposit = new MemberDeposit();
-                autoDeposit.MessId = bazar.MessId;
-                autoDeposit.UserId = bazar.BuyerUserId;
-                autoDeposit.Amount = bazar.Amount;
-                autoDeposit.DepositDate = bazar.ExpenseDate;
-                autoDeposit.SourceType = "AutoFromPersonalBazar";
-                autoDeposit.RelatedBazarExpenseId = bazar.Id;
-                autoDeposit.Status = "Approved";
-                autoDeposit.ApprovedByUserId = managerUserId;
-                autoDeposit.Note = "Auto-credit from Bazar #" + bazar.Id;
-                autoDeposit.CreatedAt = DateTime.UtcNow;
-            }
+            MemberDeposit? autoDeposit = BuildAutoDeposit(bazar, managerUserId);
 
             // The bazar and its deposit are saved in one go, so one can never exist without the other.
             // The conditional update returns false when a concurrent request approved it first.
@@ -136,6 +141,28 @@ namespace MessMate.BLL.Services
             result.Message = "Bazar rejected.";
             result.Bazar = await BuildBazarDtoAsync(bazar);
             return result;
+        }
+
+        private MemberDeposit? BuildAutoDeposit(BazarExpense bazar, int managerUserId)
+        {
+            // Only PersonalPocket spending means the mess owes the buyer a deposit credit.
+            if (bazar.PaidFrom != "PersonalPocket")
+            {
+                return null;
+            }
+
+            MemberDeposit autoDeposit = new MemberDeposit();
+            autoDeposit.MessId = bazar.MessId;
+            autoDeposit.UserId = bazar.BuyerUserId;
+            autoDeposit.Amount = bazar.Amount;
+            autoDeposit.DepositDate = bazar.ExpenseDate;
+            autoDeposit.SourceType = "AutoFromPersonalBazar";
+            autoDeposit.RelatedBazarExpenseId = bazar.Id;
+            autoDeposit.Status = "Approved";
+            autoDeposit.ApprovedByUserId = managerUserId;
+            autoDeposit.Note = "Auto-credit from Bazar #" + bazar.Id;
+            autoDeposit.CreatedAt = DateTime.UtcNow;
+            return autoDeposit;
         }
 
         private async Task<BazarDto> BuildBazarDtoAsync(BazarExpense bazar)

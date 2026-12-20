@@ -4,7 +4,7 @@ namespace MessMate.BLL.Services
 {
     public interface IBazarService
     {
-        Task<BazarDto> CreateBazarAsync(int userId, int messId, CreateBazarDto dto);
+        Task<BazarDto> CreateBazarAsync(int userId, int messId, string role, CreateBazarDto dto);
 
         Task<List<BazarDto>> GetBazarsAsync(int messId, int year, int month);
 

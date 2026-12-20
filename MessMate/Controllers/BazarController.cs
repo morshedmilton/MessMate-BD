@@ -22,11 +22,12 @@ namespace MessMate.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(CreateBazarDto dto)
         {
-            // The guards filled Items from the JWT; the body never supplies the buyer or the mess.
+            // The guards filled Items from the JWT; the body never supplies the buyer, role, or mess.
             int userId = Convert.ToInt32(HttpContext.Items["UserId"]);
             int messId = Convert.ToInt32(HttpContext.Items["MessId"]);
+            string role = Convert.ToString(HttpContext.Items["Role"]) ?? string.Empty;
 
-            BazarDto result = await _bazarService.CreateBazarAsync(userId, messId, dto);
+            BazarDto result = await _bazarService.CreateBazarAsync(userId, messId, role, dto);
 
             return StatusCode(201, result);
         }
