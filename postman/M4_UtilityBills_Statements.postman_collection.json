@@ -1,0 +1,174 @@
+{
+  "info": {
+    "_postman_id": "44444444-4444-4444-8444-444444444404",
+    "name": "MessMate M4 - Utility Bills & Statements",
+    "description": "Member 4 models (FixedUtilityBill, MonthlyStatement) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5011", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "billId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "FixedUtilityBill",
+      "item": [
+        {
+          "name": "Create Utility Bill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "    pm.collectionVariables.set(\"billId\", String(json.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"2026-12\",\n  \"category\": \"Rent\",\n  \"amount\": 12000,\n  \"note\": \"Monthly house rent\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/utilitybills",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "utilitybills"]
+            },
+            "description": "MessManager only. Category: Rent | Gas | Electricity | Maid | Wifi | Other."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Utility Bills By Month",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/utilitybills?month=2026-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "utilitybills"],
+              "query": [
+                { "key": "month", "value": "2026-12" }
+              ]
+            },
+            "description": "MessMember. Lists fixed utility bills for the given month (yyyy-MM)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Utility Bill",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Electricity\",\n  \"amount\": 2350,\n  \"note\": \"Updated electricity bill\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "utilitybills", "{{billId}}"]
+            },
+            "description": "MessManager only. Updates utility bill category, amount, and note."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Utility Bill",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "utilitybills", "{{billId}}"]
+            },
+            "description": "MessManager only. Deletes a utility bill."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "MonthlyStatement",
+      "item": [
+        {
+          "name": "Generate Monthly Statements",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/statements/generate?month=2026-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "statements", "generate"],
+              "query": [
+                { "key": "month", "value": "2026-12" }
+              ]
+            },
+            "description": "MessManager only. Generates monthly statements for all members."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Statements By Month",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/statements?month=2026-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "statements"],
+              "query": [
+                { "key": "month", "value": "2026-12" }
+              ]
+            },
+            "description": "MessMember. Gets all member statements for the month (yyyy-MM)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Statement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/statements/my?month=2026-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "statements", "my"],
+              "query": [
+                { "key": "month", "value": "2026-12" }
+              ]
+            },
+            "description": "MessMember. Gets current user statement for the month (yyyy-MM)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

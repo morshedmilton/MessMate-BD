@@ -1,0 +1,195 @@
+{
+  "info": {
+    "_postman_id": "22222222-2222-4222-8222-222222222202",
+    "name": "MessMate M2 - Meals & Meal Off",
+    "description": "Member 2 models (MealEntry, MealOffRequest) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5011", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "mealId", "value": "1", "type": "string" },
+    { "key": "mealOffId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "MealEntry",
+      "item": [
+        {
+          "name": "Create Meal Entry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "    pm.collectionVariables.set(\"mealId\", String(json.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mealDate\": \"2026-12-20\",\n  \"breakfast\": 0.5,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/meals",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meals"]
+            },
+            "description": "MessMember. Creates daily meal entry for current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Meals By Month",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meals?month=2026-12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meals"],
+              "query": [
+                { "key": "month", "value": "2026-12" }
+              ]
+            },
+            "description": "MessMember. Lists meal entries for the given month (yyyy-MM)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Meal Entry",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"breakfast\": 1,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/meals/{{mealId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meals", "{{mealId}}"]
+            },
+            "description": "MessMember (own entry) or MessManager (any entry). Updates meal counts."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Meal Entry",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meals/{{mealId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meals", "{{mealId}}"]
+            },
+            "description": "MessManager only. Deletes a meal entry."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "MealOffRequest",
+      "item": [
+        {
+          "name": "Create Meal Off Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "    pm.collectionVariables.set(\"mealOffId\", String(json.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromDate\": \"2026-12-21\",\n  \"toDate\": \"2026-12-23\",\n  \"reason\": \"Going home for the weekend\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/mealoff",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "mealoff"]
+            },
+            "description": "MessMember. Submits a meal-off date range request."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Meal Off Requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/mealoff",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "mealoff"]
+            },
+            "description": "MessMember. Lists all meal-off requests in the mess."
+          },
+          "response": []
+        },
+        {
+          "name": "Review Meal Off Request",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/mealoff/{{mealOffId}}/review",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "mealoff", "{{mealOffId}}", "review"]
+            },
+            "description": "MessManager only. Approves or rejects a meal-off request (Approved | Rejected)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

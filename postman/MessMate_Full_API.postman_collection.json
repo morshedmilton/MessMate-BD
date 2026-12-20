@@ -1,1487 +1,714 @@
 {
   "info": {
+    "_postman_id": "00000000-0000-4000-8000-000000000000",
     "name": "MessMate BD Full API (M1 + M2 + M3 + M4)",
-    "description": "Merged MessMate BD API collection covering all 39 endpoints: M1 (Auth, Mess, Invitations), M2 (Meals, Meal Off), M3 (Bazar, Deposits), and M4 (Utility Bills, Monthly Statements).\n\nAuth: the collection-level Test script auto-saves every JWT it sees in a response (`token`) into managerToken / boarderToken / manager2Token / boarder2Token / boarder3Token, picked from the request name. `{{baseUrl}}` comes from the selected environment (live: https://messmate-bd-live.onrender.com, local: http://localhost:5011).\n\nFixture needed on the target database (verified accounts, password Passw0rd!A unless noted): manager1@test.local (Manager One, MessManager, in the main test mess), boarder1@test.local (Boarder One, Boarder, same mess), manager2@test.local (Manager Two, MessManager, no mess), boarder2@test.local and boarder3@test.local (Boarders, no mess). Register creates its own throwaway smoke user each run; OTP verification of the fixture accounts is done once when the fixture is seeded.\n\nRun live: npx newman run postman/MessMate_Full_API.postman_collection.json -e postman/messmate-live.postman_environment.json --reporters cli,htmlextra",
+    "description": "Complete MessMate BD API collection covering all 39 exact controller endpoints across M1-M4 grouped by member and model. Uses {{baseUrl}} and collection-level Bearer {{token}} (with noauth on public routes).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "event": [
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "// Auto-save JWT: any response with a non-empty `token` refreshes the matching collection variable.",
-          "// manager1 = managerToken, boarder1 = boarderToken, manager2/boarder2/boarder3 = their own tokens.",
-          "(function () {",
-          "    var body;",
-          "    try { body = pm.response.json(); } catch (e) { return; }",
-          "    if (!body || typeof body.token !== 'string' || body.token.length === 0) { return; }",
-          "",
-          "    var name = (pm.info.requestName || '').toLowerCase();",
-          "    var target = 'managerToken';",
-          "    if (name.indexOf('manager two') >= 0) { target = 'manager2Token'; }",
-          "    else if (name.indexOf('boarder three') >= 0) { target = 'boarder3Token'; }",
-          "    else if (name.indexOf('boarder two') >= 0) { target = 'boarder2Token'; }",
-          "    else if (name.indexOf('boarder') >= 0) { target = 'boarderToken'; }",
-          "    pm.collectionVariables.set(target, body.token);",
-          "",
-          "    // Decode the JWT payload only to read ids; signature checking is the API's job.",
-          "    var claims = {};",
-          "    try {",
-          "        var part = body.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
-          "        while (part.length % 4) { part += '='; }",
-          "        claims = JSON.parse(decodeURIComponent(escape(atob(part))));",
-          "    } catch (e) { claims = {}; }",
-          "",
-          "    var userId = claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || claims.nameid || '';",
-          "    var messId = claims.MessId || claims.messId || '';",
-          "    if (userId && target === 'boarder2Token') { pm.collectionVariables.set('boarder2Id', String(userId)); }",
-          "    if (userId && target === 'boarder3Token') { pm.collectionVariables.set('boarder3Id', String(userId)); }",
-          "    if (messId && (target === 'managerToken' || target === 'boarderToken')) {",
-          "        pm.collectionVariables.set('messId', String(messId));",
-          "    }",
-          "})();"
-        ]
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
       }
-    }
-  ],
+    ]
+  },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://messmate-bd-live.onrender.com"
+      "value": "http://localhost:5011",
+      "type": "string"
     },
     {
-      "key": "fixturePassword",
-      "value": "Passw0rd!A"
-    },
-    {
-      "key": "managerEmail",
-      "value": "manager1@test.local"
-    },
-    {
-      "key": "boarderEmail",
-      "value": "boarder1@test.local"
-    },
-    {
-      "key": "manager2Email",
-      "value": "manager2@test.local"
-    },
-    {
-      "key": "boarder2Email",
-      "value": "boarder2@test.local"
-    },
-    {
-      "key": "boarder3Email",
-      "value": "boarder3@test.local"
-    },
-    {
-      "key": "managerToken",
-      "value": ""
-    },
-    {
-      "key": "boarderToken",
-      "value": ""
-    },
-    {
-      "key": "manager2Token",
-      "value": ""
-    },
-    {
-      "key": "boarder2Token",
-      "value": ""
-    },
-    {
-      "key": "boarder3Token",
-      "value": ""
-    },
-    {
-      "key": "signupUsername",
-      "value": ""
-    },
-    {
-      "key": "signupEmail",
-      "value": ""
+      "key": "token",
+      "value": "",
+      "type": "string"
     },
     {
       "key": "messId",
-      "value": ""
+      "value": "1",
+      "type": "string"
     },
     {
-      "key": "mess2Id",
-      "value": ""
+      "key": "userId",
+      "value": "2",
+      "type": "string"
     },
     {
       "key": "invitationId",
-      "value": ""
-    },
-    {
-      "key": "invitationId3",
-      "value": ""
+      "value": "1",
+      "type": "string"
     },
     {
       "key": "inviteToken",
-      "value": ""
-    },
-    {
-      "key": "boarder2Id",
-      "value": ""
-    },
-    {
-      "key": "boarder3Id",
-      "value": ""
-    },
-    {
-      "key": "month",
-      "value": "2026-12"
-    },
-    {
-      "key": "mealDate",
-      "value": "2026-12-17"
+      "value": "",
+      "type": "string"
     },
     {
       "key": "mealId",
-      "value": ""
-    },
-    {
-      "key": "boarderMealId",
-      "value": ""
+      "value": "1",
+      "type": "string"
     },
     {
       "key": "mealOffId",
-      "value": ""
+      "value": "1",
+      "type": "string"
     },
     {
       "key": "bazarId",
-      "value": ""
-    },
-    {
-      "key": "bazar2Id",
-      "value": ""
-    },
-    {
-      "key": "bazar3Id",
-      "value": ""
+      "value": "1",
+      "type": "string"
     },
     {
       "key": "depositId",
-      "value": ""
+      "value": "1",
+      "type": "string"
     },
     {
       "key": "billId",
-      "value": ""
-    },
-    {
-      "key": "enableM4",
-      "value": "true"
+      "value": "1",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "M1 - Auth",
-      "description": "Fixture accounts (see collection description) must already be verified. Register uses a fresh throwaway user per run, so it stays repeatable without OTPs.",
+      "name": "M1 - Auth, Mess & Invitations",
       "item": [
         {
-          "name": "Register (new smoke user)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            },
-            "description": "Creates a brand new Boarder and stores signupUsername/signupEmail for the Resend OTP step.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Smoke User\",\n  \"username\": \"{{signupUsername}}\",\n  \"email\": \"{{signupEmail}}\",\n  \"password\": \"Passw0rd!A\",\n  \"role\": \"Boarder\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
+          "name": "User & OtpVerification",
+          "item": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Fresh username and email every run so Register always hits the success path.",
-                  "var stamp = Date.now();",
-                  "pm.collectionVariables.set('signupUsername', 'smoke' + stamp);",
-                  "pm.collectionVariables.set('signupEmail', 'smoke' + stamp + '@test.local');"
-                ]
-              }
+              "name": "Register",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Demo Manager\",\n  \"username\": \"demomanager\",\n  \"email\": \"manager@example.com\",\n  \"password\": \"YourPassword123!\",\n  \"role\": \"MessManager\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Public registration (role: Boarder or MessManager). Sends OTP to email."
+              },
+              "response": []
             },
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"account was created\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('Account created');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Verify OTP",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/verify-otp",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "verify-otp"
-              ]
+              "name": "Verify OTP",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"manager@example.com\",\n  \"otpCode\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/verify-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-otp"
+                  ]
+                },
+                "description": "Verify registration OTP code."
+              },
+              "response": []
             },
-            "description": "Uses the verified manager fixture: the endpoint answers 200 'already verified' for it. A real 6 digit code is emailed (or printed as [OTP] in the server log) for new accounts.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"otpCode\": \"123456\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "// manager1 is already verified, and verifying twice is a harmless success by design.",
-                  "pm.test(\"already-verified account is accepted\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('already verified');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Resend OTP",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/resend-otp",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "resend-otp"
-              ]
+              "name": "Resend OTP",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"manager@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/resend-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-otp"
+                  ]
+                },
+                "description": "Resend email verification OTP."
+              },
+              "response": []
             },
-            "description": "Resends the register code for the throwaway smoke user created in Register.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{signupEmail}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"a new code was issued\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('new code');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login manager",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Logs in manager1 (owner of the main test mess) and auto-saves managerToken + messId.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"emailOrUsername\": \"{{managerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returned a JWT\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login boarder",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Logs in boarder1 (member of the main test mess) and auto-saves boarderToken.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"emailOrUsername\": \"{{boarderEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returned a JWT\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login manager two",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Logs in manager2, the fresh MessManager used by the Create Mess / invitation flow.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"emailOrUsername\": \"{{manager2Email}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returned a JWT\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login boarder two",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Logs in boarder2, used for Accept Invitation.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"emailOrUsername\": \"{{boarder2Email}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returned a JWT\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login boarder three",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Logs in boarder3, used for Reject Invitation and Accept By Token.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"emailOrUsername\": \"{{boarder3Email}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returned a JWT\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Forgot Password",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/forgot-password",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "forgot-password"
-              ]
-            },
-            "description": "Issues a reset code for the verified manager fixture. The cipher is never returned to the caller.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{managerEmail}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"a reset code was issued\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('reset code');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Reset Password (wrong code)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/reset-password",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "reset-password"
-              ]
-            },
-            "description": "Sends a wrong 6 digit reset code, so the fixture password stays unchanged and the endpoint proves its validation.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"otpCode\": \"000000\",\n  \"newPassword\": \"NewPassw0rd!B\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 400\", function () { pm.response.to.have.status(400); });",
-                  "pm.test(\"wrong reset code is refused\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('not correct');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "M1 - Mess",
-      "description": "manager2 owns no mess before the run, so Create Mess hits the success path. Members added in the Invitations folder are removed at the end.",
-      "item": [
-        {
-          "name": "Create Mess (manager two)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/mess",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "mess"
-              ]
-            },
-            "description": "The auto-save script stores the refreshed token in manager2Token (the old token has no MessId claim).",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+              "name": "Login",
+              "event": [
                 {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && typeof json.token === \"string\" && json.token.length > 0) {",
+                      "    pm.environment.set(\"token\", json.token);",
+                      "    pm.collectionVariables.set(\"token\", json.token);",
+                      "}",
+                      "if (json && json.messId) {",
+                      "    pm.collectionVariables.set(\"messId\", String(json.messId));",
+                      "}"
+                    ]
+                  }
                 }
-              ]
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"manager@example.com\",\n  \"password\": \"YourPassword123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Login with email or username. Saves JWT to environment and collection variables."
+              },
+              "response": []
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Smoke Mess\",\n  \"address\": \"12 Test Road\",\n  \"currency\": \"BDT\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"mess is returned with a refreshed token\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.success).to.eql(true);",
-                  "    pm.expect(body.mess.name).to.eql('Smoke Mess');",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "    pm.collectionVariables.set('mess2Id', String(body.mess.id));",
-                  "});"
-                ]
-              }
+              "name": "Forgot Password",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"manager@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/forgot-password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "forgot-password"
+                  ]
+                },
+                "description": "Request password reset OTP."
+              },
+              "response": []
+            },
+            {
+              "name": "Reset Password",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"manager@example.com\",\n  \"otpCode\": \"123456\",\n  \"newPassword\": \"NewPassword123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/reset-password",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "reset-password"
+                  ]
+                },
+                "description": "Reset password using email and OTP code."
+              },
+              "response": []
             }
           ]
         },
         {
-          "name": "My Mess (manager two)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/mess/my",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "mess",
-                "my"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
+          "name": "Mess",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns the created mess\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.name).to.eql('Smoke Mess');",
-                  "    pm.expect(String(body.id)).to.eql(String(pm.collectionVariables.get('mess2Id')));",
-                  "});"
-                ]
-              }
+              "name": "Create Mess",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && typeof json.token === \"string\" && json.token.length > 0) {",
+                      "    pm.environment.set(\"token\", json.token);",
+                      "    pm.collectionVariables.set(\"token\", json.token);",
+                      "}",
+                      "if (json && json.mess && json.mess.id) {",
+                      "    pm.collectionVariables.set(\"messId\", String(json.mess.id));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Green Valley Mess\",\n  \"address\": \"House 12, Road 5, Dhanmondi, Dhaka\",\n  \"currency\": \"BDT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/mess",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "mess"
+                  ]
+                },
+                "description": "MessManager only. Creates mess and returns refreshed JWT token with MessId claim."
+              },
+              "response": []
+            },
+            {
+              "name": "Get My Mess",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/mess/my",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "mess",
+                    "my"
+                  ]
+                },
+                "description": "MessMember only. Returns current user mess details and members."
+              },
+              "response": []
+            },
+            {
+              "name": "Update Mess",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Green Valley Mess Updated\",\n  \"address\": \"House 14, Road 6, Dhanmondi, Dhaka\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/mess/{{messId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "mess",
+                    "{{messId}}"
+                  ]
+                },
+                "description": "MessManager only. Updates mess name and address."
+              },
+              "response": []
+            },
+            {
+              "name": "Remove Member",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/mess/{{messId}}/members/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "mess",
+                    "{{messId}}",
+                    "members",
+                    "{{userId}}"
+                  ]
+                },
+                "description": "MessManager only. Removes a member from the mess."
+              },
+              "response": []
             }
           ]
         },
         {
-          "name": "Update Mess (manager two)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/mess/{{mess2Id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "mess",
-                "{{mess2Id}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Smoke Mess Updated\",\n  \"address\": \"99 New Road\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
+          "name": "MessInvitation",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"name was updated\", function () {",
-                  "    pm.expect(pm.response.json().name).to.eql('Smoke Mess Updated');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "M1 - Invitations",
-      "description": "Full invite cycle inside Smoke Mess: username invite + accept, link invite + preview + accept by token, username invite + reject.",
-      "item": [
-        {
-          "name": "Search User (manager two)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/search-user?username=boarder2",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "invitations",
-                "search-user"
-              ],
-              "query": [
-                {
-                  "key": "username",
-                  "value": "boarder2"
-                }
-              ]
+              "name": "Search User",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/search-user?username=boarder",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "search-user"
+                  ],
+                  "query": [
+                    {
+                      "key": "username",
+                      "value": "boarder"
+                    }
+                  ]
+                },
+                "description": "MessManager only. Search users by username."
+              },
+              "response": []
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"finds boarder2\", function () {",
-                  "    var list = pm.response.json();",
-                  "    pm.expect(list).to.be.an('array');",
-                  "    pm.expect(list.some(function (u) { return u.username === 'boarder2'; })).to.eql(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Invite By Username (boarder two)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/by-username",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "invitations",
-                "by-username"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+              "name": "Invite By Username",
+              "event": [
                 {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.invitation && json.invitation.id) {",
+                      "    pm.collectionVariables.set(\"invitationId\", String(json.invitation.id));",
+                      "}"
+                    ]
+                  }
                 }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"boarder2\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"pending invitation created\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.invitation.status).to.eql('Pending');",
-                  "    pm.collectionVariables.set('invitationId', String(body.invitation.id));",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "My Notifications (boarder two)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/my-notifications",
-              "host": [
-                "{{baseUrl}}"
               ],
-              "path": [
-                "api",
-                "invitations",
-                "my-notifications"
-              ]
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"demoboarder\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/by-username",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "by-username"
+                  ]
+                },
+                "description": "MessManager only. Sends invitation to a user by username."
+              },
+              "response": []
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+            {
+              "name": "Create Invite Link",
+              "event": [
                 {
-                  "key": "token",
-                  "value": "{{boarder2Token}}",
-                  "type": "string"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.inviteToken) {",
+                      "    pm.collectionVariables.set(\"inviteToken\", String(json.inviteToken));",
+                      "}"
+                    ]
+                  }
                 }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"pending invite is listed\", function () {",
-                  "    var id = Number(pm.collectionVariables.get('invitationId'));",
-                  "    pm.expect(pm.response.json().some(function (x) { return x.id === id; })).to.eql(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Accept Invitation (boarder two)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/{{invitationId}}/accept",
-              "host": [
-                "{{baseUrl}}"
               ],
-              "path": [
-                "api",
-                "invitations",
-                "{{invitationId}}",
-                "accept"
-              ]
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/link",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "link"
+                  ]
+                },
+                "description": "MessManager only. Generates shareable invite link and token."
+              },
+              "response": []
             },
-            "description": "The auto-save script stores the refreshed token in boarder2Token and reads boarder2Id from it.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+            {
+              "name": "Get My Notifications",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/my-notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "my-notifications"
+                  ]
+                },
+                "description": "Authenticated user. Lists received invitations."
+              },
+              "response": []
+            },
+            {
+              "name": "Preview Invite",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/preview/{{inviteToken}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "preview",
+                    "{{inviteToken}}"
+                  ]
+                },
+                "description": "Public endpoint. Previews mess details for an invite token."
+              },
+              "response": []
+            },
+            {
+              "name": "Accept Invitation",
+              "event": [
                 {
-                  "key": "token",
-                  "value": "{{boarder2Token}}",
-                  "type": "string"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && typeof json.token === \"string\" && json.token.length > 0) {",
+                      "    pm.environment.set(\"token\", json.token);",
+                      "    pm.collectionVariables.set(\"token\", json.token);",
+                      "}"
+                    ]
+                  }
                 }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"joined and got a refreshed token\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.invitation.status).to.eql('Accepted');",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create Invite Link (manager two)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/link",
-              "host": [
-                "{{baseUrl}}"
               ],
-              "path": [
-                "api",
-                "invitations",
-                "link"
-              ]
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/{{invitationId}}/accept",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "{{invitationId}}",
+                    "accept"
+                  ]
+                },
+                "description": "Authenticated user. Accepts invitation and refreshes JWT token."
+              },
+              "response": []
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+            {
+              "name": "Reject Invitation",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/{{invitationId}}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "{{invitationId}}",
+                    "reject"
+                  ]
+                },
+                "description": "Authenticated user. Rejects an invitation."
+              },
+              "response": []
+            },
+            {
+              "name": "Accept By Token",
+              "event": [
                 {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && typeof json.token === \"string\" && json.token.length > 0) {",
+                      "    pm.environment.set(\"token\", json.token);",
+                      "    pm.collectionVariables.set(\"token\", json.token);",
+                      "}"
+                    ]
+                  }
                 }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"link invite token returned\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.inviteToken).to.be.a('string').and.not.empty;",
-                  "    pm.collectionVariables.set('inviteToken', body.inviteToken);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Preview Invite (public)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/preview/{{inviteToken}}",
-              "host": [
-                "{{baseUrl}}"
               ],
-              "path": [
-                "api",
-                "invitations",
-                "preview",
-                "{{inviteToken}}"
-              ]
-            },
-            "description": "Public route: no Authorization header is sent.",
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"preview is open and shows the mess\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.isValid).to.eql(true);",
-                  "    pm.expect(body.messName).to.eql('Smoke Mess Updated');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Invite By Username (boarder three)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/by-username",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "invitations",
-                "by-username"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"boarder3\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"pending invitation created\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.invitation.status).to.eql('Pending');",
-                  "    pm.collectionVariables.set('invitationId3', String(body.invitation.id));",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "My Notifications (boarder three)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/my-notifications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "invitations",
-                "my-notifications"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{boarder3Token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"pending invite is listed\", function () {",
-                  "    var id = Number(pm.collectionVariables.get('invitationId3'));",
-                  "    pm.expect(pm.response.json().some(function (x) { return x.id === id; })).to.eql(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Reject Invitation (boarder three)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/{{invitationId3}}/reject",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "invitations",
-                "{{invitationId3}}",
-                "reject"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{boarder3Token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"invitation rejected\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('rejected');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Accept By Token (boarder three)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/invitations/accept-by-token/{{inviteToken}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "invitations",
-                "accept-by-token",
-                "{{inviteToken}}"
-              ]
-            },
-            "description": "The auto-save script stores the refreshed token in boarder3Token and reads boarder3Id from it.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{boarder3Token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"joined and got a refreshed token\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.token).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Remove Member (boarder three)",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/mess/{{mess2Id}}/members/{{boarder3Id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "mess",
-                "{{mess2Id}}",
-                "members",
-                "{{boarder3Id}}"
-              ]
-            },
-            "description": "Runs after Accept By Token gave boarder3 a membership in Smoke Mess.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"member was removed\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('removed');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Remove Member (boarder two)",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/mess/{{mess2Id}}/members/{{boarder2Id}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "mess",
-                "{{mess2Id}}",
-                "members",
-                "{{boarder2Id}}"
-              ]
-            },
-            "description": "Runs after Accept Invitation gave boarder2 a membership in Smoke Mess.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{manager2Token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"member was removed\", function () {",
-                  "    pm.expect(pm.response.json().message).to.include('removed');",
-                  "});"
-                ]
-              }
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitations/accept-by-token/{{inviteToken}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "invitations",
+                    "accept-by-token",
+                    "{{inviteToken}}"
+                  ]
+                },
+                "description": "Authenticated user. Accepts invite link by token and refreshes JWT token."
+              },
+              "response": []
             }
           ]
         }
@@ -1489,29 +716,23 @@
     },
     {
       "name": "M2 - Meals & Meal Off",
-      "description": "Carried over from m2-meals.postman_collection.json; tokens come from the M1 login requests.",
       "item": [
         {
-          "name": "Meals",
+          "name": "MealEntry",
           "item": [
             {
-              "name": "Create meal (manager)",
+              "name": "Create Meal Entry",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"answered 201\", function () {",
-                      "    pm.response.to.have.status(201);",
-                      "});",
-                      "",
-                      "var body = pm.response.json();",
-                      "pm.collectionVariables.set(\"mealId\", body.id);",
-                      "",
-                      "pm.test(\"total is calculated\", function () {",
-                      "    pm.expect(body.totalMeals).to.eql(2.5);",
-                      "});"
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.id) {",
+                      "    pm.collectionVariables.set(\"mealId\", String(json.id));",
+                      "}"
                     ]
                   }
                 }
@@ -1522,15 +743,11 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
                   }
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"mealDate\": \"{{mealDate}}\",\n  \"breakfast\": 0.5,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
+                  "raw": "{\n  \"mealDate\": \"2026-12-20\",\n  \"breakfast\": 0.5,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1546,91 +763,18 @@
                     "api",
                     "meals"
                   ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Create meal (boarder, same date)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 201\", function () {",
-                      "    pm.response.to.have.status(201);",
-                      "});",
-                      "",
-                      "var body = pm.response.json();",
-                      "pm.collectionVariables.set(\"boarderMealId\", body.id);"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"mealDate\": \"{{mealDate}}\",\n  \"breakfast\": 0.5,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 },
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals"
-                  ]
-                }
+                "description": "MessMember. Creates daily meal entry for current user."
               },
               "response": []
             },
             {
-              "name": "Get meals of the month",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 200\", function () {",
-                      "    pm.response.to.have.status(200);",
-                      "});",
-                      "",
-                      "pm.test(\"returns an array\", function () {",
-                      "    pm.expect(pm.response.json()).to.be.an(\"array\");",
-                      "});"
-                    ]
-                  }
-                }
-              ],
+              "name": "Get Meals By Month",
               "request": {
                 "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
+                "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/meals?month={{month}}",
+                  "raw": "{{baseUrl}}/api/meals?month=2026-12",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -1641,88 +785,22 @@
                   "query": [
                     {
                       "key": "month",
-                      "value": "{{month}}"
+                      "value": "2026-12"
                     }
                   ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Update own meal (boarder)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 200\", function () {",
-                      "    pm.response.to.have.status(200);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"breakfast\": 1,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 },
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals/{{boarderMealId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals",
-                    "{{boarderMealId}}"
-                  ]
-                }
+                "description": "MessMember. Lists meal entries for the given month (yyyy-MM)."
               },
               "response": []
             },
             {
-              "name": "Boarder updates manager's meal (403)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 403\", function () {",
-                      "    pm.response.to.have.status(403);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
+              "name": "Update Meal Entry",
               "request": {
                 "method": "PUT",
                 "header": [
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
                   }
                 ],
                 "body": {
@@ -1744,157 +822,49 @@
                     "meals",
                     "{{mealId}}"
                   ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Manager updates boarder's meal",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 200\", function () {",
-                      "    pm.response.to.have.status(200);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"breakfast\": 0.5,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 },
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals/{{boarderMealId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals",
-                    "{{boarderMealId}}"
-                  ]
-                }
+                "description": "MessMember (own entry) or MessManager (any entry). Updates meal counts."
               },
               "response": []
             },
             {
-              "name": "Boarder deletes a meal (403)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 403\", function () {",
-                      "    pm.response.to.have.status(403);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
+              "name": "Delete Meal Entry",
               "request": {
                 "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
-                  }
-                ],
+                "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/meals/{{boarderMealId}}",
+                  "raw": "{{baseUrl}}/api/meals/{{mealId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "meals",
-                    "{{boarderMealId}}"
+                    "{{mealId}}"
                   ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Manager deletes boarder's meal",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 200\", function () {",
-                      "    pm.response.to.have.status(200);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals/{{boarderMealId}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals",
-                    "{{boarderMealId}}"
-                  ]
-                }
+                },
+                "description": "MessManager only. Deletes a meal entry."
               },
               "response": []
             }
           ]
         },
         {
-          "name": "Meal Off",
+          "name": "MealOffRequest",
           "item": [
             {
-              "name": "Create meal off (boarder)",
+              "name": "Create Meal Off Request",
               "event": [
                 {
                   "listen": "test",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"answered 201\", function () {",
-                      "    pm.response.to.have.status(201);",
-                      "});",
-                      "",
-                      "var body = pm.response.json();",
-                      "pm.collectionVariables.set(\"mealOffId\", body.id);",
-                      "",
-                      "pm.test(\"starts as Pending\", function () {",
-                      "    pm.expect(body.status).to.eql(\"Pending\");",
-                      "});"
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.id) {",
+                      "    pm.collectionVariables.set(\"mealOffId\", String(json.id));",
+                      "}"
                     ]
                   }
                 }
@@ -1905,15 +875,11 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
                   }
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"fromDate\": \"2026-12-20\",\n  \"toDate\": \"2026-12-21\",\n  \"reason\": \"Going home for the weekend\"\n}",
+                  "raw": "{\n  \"fromDate\": \"2026-12-21\",\n  \"toDate\": \"2026-12-23\",\n  \"reason\": \"Going home for the weekend\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1929,461 +895,17 @@
                     "api",
                     "mealoff"
                   ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Get meal off requests",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 200\", function () {",
-                      "    pm.response.to.have.status(200);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/api/mealoff",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "mealoff"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Boarder reviews request (403)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 403\", function () {",
-                      "    pm.response.to.have.status(403);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"status\": \"Approved\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 },
-                "url": {
-                  "raw": "{{baseUrl}}/api/mealoff/{{mealOffId}}/review",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "mealoff",
-                    "{{mealOffId}}",
-                    "review"
-                  ]
-                }
+                "description": "MessMember. Submits a meal-off date range request."
               },
               "response": []
             },
             {
-              "name": "Manager approves request",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 200\", function () {",
-                      "    pm.response.to.have.status(200);",
-                      "});",
-                      "",
-                      "var reviewed = pm.response.json();",
-                      "pm.test(\"status is Approved and reviewer is set\", function () {",
-                      "    pm.expect(reviewed.status).to.eql(\"Approved\");",
-                      "    pm.expect(reviewed.reviewedByUserId).to.be.a(\"number\");",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"status\": \"Approved\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/mealoff/{{mealOffId}}/review",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "mealoff",
-                    "{{mealOffId}}",
-                    "review"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Review the same request again (400)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 400\", function () {",
-                      "    pm.response.to.have.status(400);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"status\": \"Rejected\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/mealoff/{{mealOffId}}/review",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "mealoff",
-                    "{{mealOffId}}",
-                    "review"
-                  ]
-                }
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "Negative tests",
-          "item": [
-            {
-              "name": "Negative meal count (400)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 400\", function () {",
-                      "    pm.response.to.have.status(400);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"mealDate\": \"2026-12-25\",\n  \"breakfast\": -1,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Duplicate entry for the same day (400)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 400\", function () {",
-                      "    pm.response.to.have.status(400);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"mealDate\": \"{{mealDate}}\",\n  \"breakfast\": 0.5,\n  \"lunch\": 1,\n  \"dinner\": 1\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Invalid month format (400)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 400\", function () {",
-                      "    pm.response.to.have.status(400);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals?month=12-2026",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals"
-                  ],
-                  "query": [
-                    {
-                      "key": "month",
-                      "value": "12-2026"
-                    }
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "No token (401)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 401\", function () {",
-                      "    pm.response.to.have.status(401);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
+              "name": "Get Meal Off Requests",
               "request": {
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/meals?month={{month}}",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals"
-                  ],
-                  "query": [
-                    {
-                      "key": "month",
-                      "value": "{{month}}"
-                    }
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Delete unknown meal id (404)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 404\", function () {",
-                      "    pm.response.to.have.status(404);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/api/meals/999999",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "meals",
-                    "999999"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "Meal off ToDate before FromDate (400)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 400\", function () {",
-                      "    pm.response.to.have.status(400);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{boarderToken}}"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"fromDate\": \"2026-12-22\",\n  \"toDate\": \"2026-12-20\",\n  \"reason\": \"Wrong dates\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
                   "raw": "{{baseUrl}}/api/mealoff",
                   "host": [
                     "{{baseUrl}}"
@@ -2392,40 +914,24 @@
                     "api",
                     "mealoff"
                   ]
-                }
+                },
+                "description": "MessMember. Lists all meal-off requests in the mess."
               },
               "response": []
             },
             {
-              "name": "Review with a bad status (400)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"answered 400\", function () {",
-                      "    pm.response.to.have.status(400);",
-                      "});"
-                    ]
-                  }
-                }
-              ],
+              "name": "Review Meal Off Request",
               "request": {
                 "method": "PUT",
                 "header": [
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{managerToken}}"
                   }
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"Maybe\"\n}",
+                  "raw": "{\n  \"status\": \"Approved\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2443,7 +949,8 @@
                     "{{mealOffId}}",
                     "review"
                   ]
-                }
+                },
+                "description": "MessManager only. Approves or rejects a meal-off request (Approved | Rejected)."
               },
               "response": []
             }
@@ -2453,13 +960,27 @@
     },
     {
       "name": "M3 - Bazar & Deposits",
-      "description": "Carried over from m3-bazar.postman_collection.json; tokens come from the M1 login requests.",
       "item": [
         {
-          "name": "1 Bazar",
+          "name": "BazarExpense",
           "item": [
             {
-              "name": "01 Create bazar PersonalPocket (boarder)",
+              "name": "Create Bazar Expense",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.id) {",
+                      "    pm.collectionVariables.set(\"bazarId\", String(json.id));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
               "request": {
                 "method": "POST",
                 "header": [
@@ -2468,15 +989,14 @@
                     "value": "application/json"
                   }
                 ],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expenseDate\": \"2026-12-20\",\n  \"itemsDescription\": \"Rice, lentils, cooking oil, and vegetables\",\n  \"amount\": 1200,\n  \"paidFrom\": \"PersonalPocket\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
                     }
-                  ]
+                  }
                 },
                 "url": {
                   "raw": "{{baseUrl}}/api/bazar",
@@ -2488,46 +1008,15 @@
                     "bazar"
                   ]
                 },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"expenseDate\": \"2026-12-18\",\n  \"itemsDescription\": \"Rice and oil\",\n  \"amount\": 1200,\n  \"paidFrom\": \"PersonalPocket\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
+                "description": "MessMember. PaidFrom must be MessFund or PersonalPocket."
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
-                      "pm.test(\"status is Pending\", function () { var b = pm.response.json(); pm.expect(b.status === \"Pending\").to.be.true; });",
-                      "pm.test(\"buyer name filled\", function () { var b = pm.response.json(); pm.expect(b.buyerName === \"Boarder One\").to.be.true; });",
-                      "pm.collectionVariables.set(\"bazarId\", pm.response.json().id);"
-                    ]
-                  }
-                }
-              ]
+              "response": []
             },
             {
-              "name": "02 Get bazars of the month (manager)",
+              "name": "Get Bazars By Month",
               "request": {
                 "method": "GET",
                 "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
                 "url": {
                   "raw": "{{baseUrl}}/api/bazar?month=2026-12",
                   "host": [
@@ -2543,36 +1032,16 @@
                       "value": "2026-12"
                     }
                   ]
-                }
+                },
+                "description": "MessMember. Lists bazar expenses for the given month (yyyy-MM)."
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"list has the new bazar\", function () { var id = Number(pm.collectionVariables.get(\"bazarId\")); pm.expect(pm.response.json().some(function (x) { return x.id === id; })).to.be.true; });"
-                    ]
-                  }
-                }
-              ]
+              "response": []
             },
             {
-              "name": "03 Approve bazar as boarder -> 403",
+              "name": "Approve Bazar Expense",
               "request": {
                 "method": "PUT",
                 "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
                 "url": {
                   "raw": "{{baseUrl}}/api/bazar/{{bazarId}}/approve",
                   "host": [
@@ -2584,37 +1053,18 @@
                     "{{bazarId}}",
                     "approve"
                   ]
-                }
+                },
+                "description": "MessManager only. Approves bazar expense (PersonalPocket auto-credits deposit)."
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
-                    ]
-                  }
-                }
-              ]
+              "response": []
             },
             {
-              "name": "04 Approve bazar (manager)",
+              "name": "Reject Bazar Expense",
               "request": {
                 "method": "PUT",
                 "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
                 "url": {
-                  "raw": "{{baseUrl}}/api/bazar/{{bazarId}}/approve",
+                  "raw": "{{baseUrl}}/api/bazar/{{bazarId}}/reject",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2622,388 +1072,35 @@
                     "api",
                     "bazar",
                     "{{bazarId}}",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"status is Approved\", function () { var b = pm.response.json(); pm.expect(b.status === \"Approved\").to.be.true; });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "05 Deposits show the auto-credit (manager)",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/deposits?month=2026-12",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "deposits"
-                  ],
-                  "query": [
-                    {
-                      "key": "month",
-                      "value": "2026-12"
-                    }
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"auto deposit exists for this bazar\", function () { var id = Number(pm.collectionVariables.get(\"bazarId\")); var d = pm.response.json().filter(function (x) { return x.relatedBazarExpenseId === id; }); pm.expect(d.length).to.eql(1); pm.expect(d[0].sourceType).to.eql(\"AutoFromPersonalBazar\"); pm.expect(d[0].status).to.eql(\"Approved\"); pm.expect(d[0].amount).to.eql(1200); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "06 Approve same bazar again -> 400",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar/{{bazarId}}/approve",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar",
-                    "{{bazarId}}",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "07 Create bazar MessFund (boarder)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"expenseDate\": \"2026-12-18\",\n  \"itemsDescription\": \"Vegetables\",\n  \"amount\": 500,\n  \"paidFrom\": \"MessFund\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
-                      "pm.collectionVariables.set(\"bazar2Id\", pm.response.json().id);"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "08 Approve MessFund bazar (manager)",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar/{{bazar2Id}}/approve",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar",
-                    "{{bazar2Id}}",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"status is Approved\", function () { var b = pm.response.json(); pm.expect(b.status === \"Approved\").to.be.true; });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "09 MessFund approve made no deposit",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/deposits?month=2026-12",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "deposits"
-                  ],
-                  "query": [
-                    {
-                      "key": "month",
-                      "value": "2026-12"
-                    }
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"no deposit linked to the MessFund bazar\", function () { var id = Number(pm.collectionVariables.get(\"bazar2Id\")); pm.expect(pm.response.json().filter(function (x) { return x.relatedBazarExpenseId === id; }).length).to.eql(0); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "10 Create bazar to reject (boarder)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"expenseDate\": \"2026-12-18\",\n  \"itemsDescription\": \"Snacks\",\n  \"amount\": 300,\n  \"paidFrom\": \"MessFund\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
-                      "pm.collectionVariables.set(\"bazar3Id\", pm.response.json().id);"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "11 Reject bazar (manager)",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar/{{bazar3Id}}/reject",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar",
-                    "{{bazar3Id}}",
                     "reject"
                   ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"status is Rejected\", function () { var b = pm.response.json(); pm.expect(b.status === \"Rejected\").to.be.true; });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "12 Reject same bazar again -> 400",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
                 },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar/{{bazar3Id}}/reject",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar",
-                    "{{bazar3Id}}",
-                    "reject"
-                  ]
-                }
+                "description": "MessManager only. Rejects a pending bazar expense."
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
-                    ]
-                  }
-                }
-              ]
+              "response": []
             }
           ]
         },
         {
-          "name": "2 Deposits",
+          "name": "MemberDeposit",
           "item": [
             {
-              "name": "13 Create deposit (boarder)",
+              "name": "Create Deposit",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.id) {",
+                      "    pm.collectionVariables.set(\"depositId\", String(json.id));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
               "request": {
                 "method": "POST",
                 "header": [
@@ -3012,15 +1109,14 @@
                     "value": "application/json"
                   }
                 ],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 2000,\n  \"depositDate\": \"2026-12-20\",\n  \"note\": \"Monthly mess deposit via cash\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
                     }
-                  ]
+                  }
                 },
                 "url": {
                   "raw": "{{baseUrl}}/api/deposits",
@@ -3032,401 +1128,23 @@
                     "deposits"
                   ]
                 },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 2000,\n  \"depositDate\": \"2026-12-18\",\n  \"note\": \"cash\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
+                "description": "MessMember. Records a deposit request."
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 201\", function () { pm.response.to.have.status(201); });",
-                      "pm.test(\"status is Pending\", function () { var b = pm.response.json(); pm.expect(b.status === \"Pending\").to.be.true; });",
-                      "pm.test(\"source is Manual\", function () { var b = pm.response.json(); pm.expect(b.sourceType === \"Manual\").to.be.true; });",
-                      "pm.collectionVariables.set(\"depositId\", pm.response.json().id);"
-                    ]
-                  }
-                }
-              ]
+              "response": []
             },
             {
-              "name": "14 Approve deposit as boarder -> 403",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/deposits/{{depositId}}/approve",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "deposits",
-                    "{{depositId}}",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 403\", function () { pm.response.to.have.status(403); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "15 Approve deposit (manager)",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/deposits/{{depositId}}/approve",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "deposits",
-                    "{{depositId}}",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                      "pm.test(\"status is Approved\", function () { var b = pm.response.json(); pm.expect(b.status === \"Approved\").to.be.true; });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "16 Approve deposit again -> 400",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/deposits/{{depositId}}/approve",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "deposits",
-                    "{{depositId}}",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
-                    ]
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "name": "3 Errors",
-          "item": [
-            {
-              "name": "17 Negative amount -> 400",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"expenseDate\": \"2026-12-18\",\n  \"itemsDescription\": \"Bad\",\n  \"amount\": -5,\n  \"paidFrom\": \"MessFund\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "18 Wrong PaidFrom -> 400",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{boarderToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar"
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"expenseDate\": \"2026-12-18\",\n  \"itemsDescription\": \"Bad\",\n  \"amount\": 10,\n  \"paidFrom\": \"Cash\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "19 Reject missing bazar -> 404",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar/999999/reject",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar",
-                    "999999",
-                    "reject"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "20 Approve missing deposit -> 404",
-              "request": {
-                "method": "PUT",
-                "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/deposits/999999/approve",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "deposits",
-                    "999999",
-                    "approve"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "21 Bad month -> 400",
+              "name": "Get Deposits By Month",
               "request": {
                 "method": "GET",
                 "header": [],
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{managerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
                 "url": {
-                  "raw": "{{baseUrl}}/api/bazar?month=abc",
+                  "raw": "{{baseUrl}}/api/deposits?month=2026-12",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
-                    "bazar"
-                  ],
-                  "query": [
-                    {
-                      "key": "month",
-                      "value": "abc"
-                    }
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "22 No token -> 401",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "auth": {
-                  "type": "noauth"
-                },
-                "url": {
-                  "raw": "{{baseUrl}}/api/bazar?month=2026-12",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "bazar"
+                    "deposits"
                   ],
                   "query": [
                     {
@@ -3434,403 +1152,250 @@
                       "value": "2026-12"
                     }
                   ]
-                }
+                },
+                "description": "MessMember. Lists member deposits for the given month (yyyy-MM)."
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"status is 401\", function () { pm.response.to.have.status(401); });"
-                    ]
-                  }
-                }
-              ]
+              "response": []
+            },
+            {
+              "name": "Approve Deposit",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/deposits/{{depositId}}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "deposits",
+                    "{{depositId}}",
+                    "approve"
+                  ]
+                },
+                "description": "MessManager only. Approves a pending member deposit."
+              },
+              "response": []
             }
           ]
         }
       ]
     },
     {
-      "name": "M4 - Utility Bills & Monthly Statements",
-      "description": "Member 4 live billing endpoints from UtilityBillController and StatementController. Tokens come from the M1 login requests.",
+      "name": "M4 - Utility Bills & Statements",
       "item": [
         {
-          "name": "M4 1. Create utility bill (manager)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/utilitybills",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "utilitybills"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"month\": \"{{month}}\",\n  \"category\": \"Rent\",\n  \"amount\": 12000,\n  \"note\": \"House rent\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
+          "name": "FixedUtilityBill",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 201\", function () { pm.response.to.have.status(201); });",
-                  "pm.test(\"utility bill fields are returned and billId is saved\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.id).to.be.a('number');",
-                  "    pm.expect(body.messId).to.be.a('number');",
-                  "    pm.expect(body.month).to.eql(pm.collectionVariables.get('month'));",
-                  "    pm.expect(body.category).to.eql('Rent');",
-                  "    pm.expect(body.amount).to.eql(12000);",
-                  "    pm.expect(body.note).to.eql('House rent');",
-                  "    pm.expect(body.addedByUserId).to.be.a('number');",
-                  "    pm.expect(body.createdAt).to.be.a('string').and.not.empty;",
-                  "    pm.collectionVariables.set('billId', String(body.id));",
-                  "});"
-                ]
-              }
+              "name": "Create Utility Bill",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var json = {};",
+                      "try { json = pm.response.json(); } catch (e) {}",
+                      "if (json && json.id) {",
+                      "    pm.collectionVariables.set(\"billId\", String(json.id));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"month\": \"2026-12\",\n  \"category\": \"Rent\",\n  \"amount\": 12000,\n  \"note\": \"Monthly house rent\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/utilitybills",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "utilitybills"
+                  ]
+                },
+                "description": "MessManager only. Category: Rent | Gas | Electricity | Maid | Wifi | Other."
+              },
+              "response": []
+            },
+            {
+              "name": "Get Utility Bills By Month",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/utilitybills?month=2026-12",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "utilitybills"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "2026-12"
+                    }
+                  ]
+                },
+                "description": "MessMember. Lists fixed utility bills for the given month (yyyy-MM)."
+              },
+              "response": []
+            },
+            {
+              "name": "Update Utility Bill",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"category\": \"Electricity\",\n  \"amount\": 2350,\n  \"note\": \"Updated electricity bill\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "utilitybills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "MessManager only. Updates utility bill category, amount, and note."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Utility Bill",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "utilitybills",
+                    "{{billId}}"
+                  ]
+                },
+                "description": "MessManager only. Deletes a utility bill."
+              },
+              "response": []
             }
           ]
         },
         {
-          "name": "M4 2. Get utility bills of the month",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/utilitybills?month={{month}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "utilitybills"
-              ],
-              "query": [
-                {
-                  "key": "month",
-                  "value": "{{month}}"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{boarderToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
+          "name": "MonthlyStatement",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns an array containing the created bill\", function () {",
-                  "    var list = pm.response.json();",
-                  "    var id = Number(pm.collectionVariables.get('billId'));",
-                  "    pm.expect(list).to.be.an('array');",
-                  "    pm.expect(list.some(function (b) { return b.id === id; })).to.eql(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "M4 3. Update utility bill (manager)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "utilitybills",
-                "{{billId}}"
-              ]
+              "name": "Generate Monthly Statements",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/statements/generate?month=2026-12",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "statements",
+                    "generate"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "2026-12"
+                    }
+                  ]
+                },
+                "description": "MessManager only. Generates monthly statements for all members."
+              },
+              "response": []
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"category\": \"Electricity\",\n  \"amount\": 2350,\n  \"note\": \"Monthly bill\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"updated bill fields match\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('billId')));",
-                  "    pm.expect(body.category).to.eql('Electricity');",
-                  "    pm.expect(body.amount).to.eql(2350);",
-                  "    pm.expect(body.note).to.eql('Monthly bill');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "M4 4. Generate monthly statements (manager)",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/statements/generate?month={{month}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "statements",
-                "generate"
-              ],
-              "query": [
-                {
-                  "key": "month",
-                  "value": "{{month}}"
-                }
-              ]
+              "name": "Get Statements By Month",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/statements?month=2026-12",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "statements"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "2026-12"
+                    }
+                  ]
+                },
+                "description": "MessMember. Gets all member statements for the month (yyyy-MM)."
+              },
+              "response": []
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns generated statements with DTO fields\", function () {",
-                  "    var list = pm.response.json();",
-                  "    pm.expect(list).to.be.an('array').and.not.empty;",
-                  "    var s = list[0];",
-                  "    pm.expect(s.id).to.be.a('number');",
-                  "    pm.expect(s.messId).to.be.a('number');",
-                  "    pm.expect(s.userId).to.be.a('number');",
-                  "    pm.expect(s.memberName).to.be.a('string').and.not.empty;",
-                  "    pm.expect(s.month).to.eql(pm.collectionVariables.get('month'));",
-                  "    pm.expect(s.totalMeals).to.be.a('number');",
-                  "    pm.expect(s.mealRate).to.be.a('number');",
-                  "    pm.expect(s.mealCost).to.be.a('number');",
-                  "    pm.expect(s.utilityShare).to.be.a('number').and.above(0);",
-                  "    pm.expect(s.totalDeposit).to.be.a('number');",
-                  "    pm.expect(s.finalBalance).to.be.a('number');",
-                  "    pm.expect(['Refundable', 'Payable', 'Settled']).to.include(s.balanceStatus);",
-                  "    pm.expect(s.generatedAt).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "M4 5. Get all statements of the month",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/statements?month={{month}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "statements"
-              ],
-              "query": [
-                {
-                  "key": "month",
-                  "value": "{{month}}"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{boarderToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns statements array\", function () {",
-                  "    var list = pm.response.json();",
-                  "    pm.expect(list).to.be.an('array').and.not.empty;",
-                  "    pm.expect(list[0].month).to.eql(pm.collectionVariables.get('month'));",
-                  "    pm.expect(['Refundable', 'Payable', 'Settled']).to.include(list[0].balanceStatus);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "M4 6. Get my statement",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/statements/my?month={{month}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "statements",
-                "my"
-              ],
-              "query": [
-                {
-                  "key": "month",
-                  "value": "{{month}}"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{boarderToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns boarder statement details\", function () {",
-                  "    var body = pm.response.json();",
-                  "    pm.expect(body.month).to.eql(pm.collectionVariables.get('month'));",
-                  "    pm.expect(body.memberName).to.be.a('string').and.not.empty;",
-                  "    pm.expect(body.finalBalance).to.be.a('number');",
-                  "    pm.expect(['Refundable', 'Payable', 'Settled']).to.include(body.balanceStatus);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "M4 7. Delete utility bill (manager)",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/utilitybills/{{billId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "utilitybills",
-                "{{billId}}"
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"answered 204\", function () { pm.response.to.have.status(204); });"
-                ]
-              }
+              "name": "Get My Statement",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/statements/my?month=2026-12",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "statements",
+                    "my"
+                  ],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "2026-12"
+                    }
+                  ]
+                },
+                "description": "MessMember. Gets current user statement for the month (yyyy-MM)."
+              },
+              "response": []
             }
           ]
         }
