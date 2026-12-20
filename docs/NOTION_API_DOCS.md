@@ -2,7 +2,7 @@
 
 The backend is a .NET 10 ASP.NET Core Web API in `MessMate-BD`. The controllers for M1 to M3 are in `MessMate/Controllers/*.cs`. M4 controllers do not exist yet.
 
-- Live base URL: `https://messmate-bd.onrender.com` (Render free, Singapore)
+- Live base URL: `https://messmate-bd-live.onrender.com` (Render free, Singapore)
 - Local base URL: `http://localhost:5011` (see `MessMate/Properties/launchSettings.json`)
 - Postman: `postman/MessMate_Full_API.postman_collection.json` with `postman/messmate-live.postman_environment.json` and `postman/messmate-local.postman_environment.json`
 - Last live run (2026-12-19): 67 requests, 107 assertions, 0 failed, 7 M4 templates skipped. The report is `artifacts/newman-report.html` in `MessMate-BD-Web`.
