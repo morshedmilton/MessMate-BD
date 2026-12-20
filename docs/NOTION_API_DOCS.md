@@ -4,7 +4,7 @@ The backend is a .NET 10 ASP.NET Core Web API in `MessMate-BD`. All controllers 
 
 - Live base URL: `https://messmate-bd-live.onrender.com` (Render free, Singapore)
 - Local base URL: `http://localhost:5011` (see `MessMate/Properties/launchSettings.json`)
-- Postman: `postman/MessMate_Full_API.postman_collection.json` with `postman/messmate-live.postman_environment.json` and `postman/messmate-local.postman_environment.json`
+- Postman: `postman/MessMate_Full_API.postman_collection.json` (plus the 4 separate member collections `M1_Auth_Mess_Invitations.postman_collection.json`, `M2_Meals_MealOff.postman_collection.json`, `M3_Bazar_Deposits.postman_collection.json`, `M4_UtilityBills_Statements.postman_collection.json`) with `postman/MessMate_Live_Render.postman_environment.json` and `postman/MessMate_Local.postman_environment.json`
 - Last live M1 to M3 Newman run (2026-12-19): 67 requests, 107 assertions, 0 failed (`artifacts/newman-report.html` in `MessMate-BD-Web`). M4 merged into `main` on 2026-12-20 with 62 integration checks passing before merge (`reviews/PR_M4_Billing_Audit_Report.md`), and all 39 endpoints are now enabled in the Postman collection.
 
 ## How auth works
