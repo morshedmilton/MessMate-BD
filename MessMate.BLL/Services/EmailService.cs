@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using MailKit;
@@ -72,11 +73,12 @@ public class EmailService : IEmailService
         var subject = $"MessMate {purpose} code";
         var bodyText = $"Your MessMate {purpose} code is {otpCode}.\n\n" +
                        "It expires in 10 minutes. If you did not ask for it, ignore this email.";
+        var bodyHtml = BuildOtpHtml(purpose, otpCode);
 
         // Prefer Brevo HTTP when configured because Render blocks outbound SMTP ports.
         if (IsBrevoConfigured() == true)
         {
-            var brevoSent = await SendViaBrevoAsync(toEmail, subject, bodyText);
+            var brevoSent = await SendViaBrevoAsync(toEmail, subject, bodyText, bodyHtml);
             if (brevoSent == true)
             {
                 return;
@@ -97,9 +99,10 @@ public class EmailService : IEmailService
         message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = subject;
 
-        var body = new TextPart("plain");
-        body.Text = bodyText;
-        message.Body = body;
+        var bodyBuilder = new BodyBuilder();
+        bodyBuilder.TextBody = bodyText;
+        bodyBuilder.HtmlBody = bodyHtml;
+        message.Body = bodyBuilder.ToMessageBody();
 
         // Render free blocks outbound SMTP, so a connect can hang forever; 10 seconds keeps register and login fast.
         using var sendTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -121,7 +124,7 @@ public class EmailService : IEmailService
         }
     }
 
-    private async Task<bool> SendViaBrevoAsync(string toEmail, string subject, string bodyText)
+    private async Task<bool> SendViaBrevoAsync(string toEmail, string subject, string bodyText, string bodyHtml)
     {
         // Brevo expects its own JSON shape; anonymous objects keep this file free of extra DTO classes.
         var payload = new
@@ -129,6 +132,7 @@ public class EmailService : IEmailService
             sender = new { email = _brevoSenderEmail, name = _brevoSenderName },
             to = new[] { new { email = toEmail } },
             subject = subject,
+            htmlContent = bodyHtml,
             textContent = bodyText
         };
 
@@ -156,6 +160,47 @@ public class EmailService : IEmailService
             _logger.LogWarning(ex, "Brevo send failed for {Email}.", toEmail);
             return false;
         }
+    }
+
+    private string BuildOtpHtml(string purpose, string otpCode)
+    {
+        // HtmlEncode stops any special characters in purpose or code from breaking out into HTML tags.
+        string encodedPurpose = WebUtility.HtmlEncode(purpose ?? string.Empty);
+        string encodedOtpCode = WebUtility.HtmlEncode(otpCode ?? string.Empty);
+
+        var sb = new StringBuilder();
+        sb.Append("<!DOCTYPE html>");
+        sb.Append("<html lang=\"en\">");
+        sb.Append("<head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>MessMate BD</title></head>");
+        sb.Append("<body style=\"margin:0;padding:0;background-color:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;\">");
+        sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f4f6f9;padding:24px 12px;\">");
+        sb.Append("<tr><td align=\"center\">");
+        sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:520px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;\">");
+        sb.Append("<tr><td style=\"height:5px;background-color:#0f766e;font-size:0;line-height:0;\">&nbsp;</td></tr>");
+        sb.Append("<tr><td style=\"padding:28px 28px 8px 28px;\">");
+        sb.Append("<div style=\"font-size:18px;font-weight:700;color:#0f766e;letter-spacing:0.3px;\">MessMate BD</div>");
+        sb.Append("</td></tr>");
+        sb.Append("<tr><td style=\"padding:4px 28px 16px 28px;\">");
+        sb.Append($"<h1 style=\"margin:0 0 8px 0;font-size:20px;line-height:28px;font-weight:700;color:#0f172a;\">{encodedPurpose} verification code</h1>");
+        sb.Append("<p style=\"margin:0;font-size:14px;line-height:22px;color:#475569;\">Use this code to continue.</p>");
+        sb.Append("</td></tr>");
+        sb.Append("<tr><td align=\"center\" style=\"padding:8px 28px 16px 28px;\">");
+        sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;\">");
+        sb.Append("<tr><td align=\"center\" style=\"padding:20px 16px;\">");
+        sb.Append($"<div style=\"font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,Courier,monospace;font-size:32px;line-height:38px;font-weight:700;letter-spacing:8px;color:#0f172a;user-select:all;-webkit-user-select:all;\">{encodedOtpCode}</div>");
+        sb.Append("<div style=\"margin-top:10px;display:inline-block;padding:4px 10px;background-color:#e2e8f0;border-radius:999px;font-size:11px;line-height:16px;font-weight:600;color:#334155;\">Click code to select &amp; copy</div>");
+        sb.Append("</td></tr></table>");
+        sb.Append("</td></tr>");
+        sb.Append("<tr><td style=\"padding:0 28px 20px 28px;\">");
+        sb.Append("<p style=\"margin:0;font-size:13px;line-height:20px;color:#334155;text-align:center;\"><strong>This code expires in 10 minutes</strong></p>");
+        sb.Append("</td></tr>");
+        sb.Append("<tr><td style=\"padding:16px 28px 24px 28px;border-top:1px solid #e2e8f0;background-color:#f8fafc;\">");
+        sb.Append("<p style=\"margin:0;font-size:12px;line-height:18px;color:#64748b;text-align:center;\">If you did not request this, you can ignore this email.</p>");
+        sb.Append("</td></tr>");
+        sb.Append("</table>");
+        sb.Append("</td></tr></table></body></html>");
+
+        return sb.ToString();
     }
 
     private bool IsBrevoConfigured()
