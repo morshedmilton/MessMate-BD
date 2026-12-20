@@ -1,12 +1,18 @@
+using MessMate.BLL.Services;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace MessMate.BLL.DI;
-
-public static class BillingBllRegistration
+namespace MessMate.BLL.DI
 {
-    public static IServiceCollection AddBillingBll(this IServiceCollection services)
+    public static class BillingBllRegistration
     {
-        // registered by member 4 (bills + statements)
-        return services;
+        public static IServiceCollection AddBillingBll(
+            this IServiceCollection services)
+        {
+            // Register Member 4 business services.
+            services.AddScoped<IUtilityBillService, UtilityBillService>();
+            services.AddScoped<IStatementService, StatementService>();
+
+            return services;
+        }
     }
 }
