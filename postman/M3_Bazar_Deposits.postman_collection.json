@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "33333333-3333-4333-8333-333333333303",
     "name": "MessMate M3 - Bazar & Deposits",
-    "description": "Member 3 models (BazarExpense, MemberDeposit) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
+    "description": "Member 3 (Istiar Hossain Munna) | ID: 23-51596-2 | GitHub: https://github.com/MUNNA6633 | Bazar & Deposits Module (BazarExpense, MemberDeposit) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

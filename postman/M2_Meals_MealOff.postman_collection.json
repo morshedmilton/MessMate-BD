@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "22222222-2222-4222-8222-222222222202",
     "name": "MessMate M2 - Meals & Meal Off",
-    "description": "Member 2 models (MealEntry, MealOffRequest) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
+    "description": "Member 2 (Sadiya Mohon Auti) | ID: 23-52092-2 | GitHub: https://github.com/auti11 | Meals & Meal Off Module (MealEntry, MealOffRequest) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

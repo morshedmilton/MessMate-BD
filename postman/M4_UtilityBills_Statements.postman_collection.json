@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "44444444-4444-4444-8444-444444444404",
     "name": "MessMate M4 - Utility Bills & Statements",
-    "description": "Member 4 models (FixedUtilityBill, MonthlyStatement) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
+    "description": "Member 4 (Mohammad Ashraf Hossen) | ID: 23-54672-3 | GitHub: https://github.com/ANsiete | Utility Bills & Monthly Statement Engine (FixedUtilityBill, MonthlyStatement) - 7 endpoints. Uses {{baseUrl}} and collection-level Bearer {{token}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

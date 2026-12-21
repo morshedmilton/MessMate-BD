@@ -1,5 +1,7 @@
 # MessMate BD
 
+**MessMate BD: Shared Mess Meal, Expense, and Monthly Bill Management Web API**
+
 MessMate BD is a .NET 10 Web API for running a shared bachelor mess. It tracks daily meals, bazar costs, uneven member deposits, monthly utility bills, and final per-member balances.
 
 ## Live Links
@@ -32,17 +34,26 @@ Living in a shared mess usually means messy spreadsheets or notebooks at the end
 - **Email OTP:** Brevo HTTP API (`https://api.brevo.com/v3/smtp/email`) for cloud hosts like Render that block outbound SMTP ports, plus a MailKit SMTP option for local setups
 - **Mapping & Security:** AutoMapper 17, BCrypt password hashing, JWT Bearer authentication, and custom action filter guards (`JwtAuthGuard`, `MessMemberGuard`, `RoleGuard`)
 
+## Team Contributors
+
+| Member | AIUB ID | Module | Role | GitHub |
+|---|---|---|---|---|
+| **Member 1 (Md. Morshed Milton)** | `23-51579-2` | Foundation, Auth & Mess Module | 3-tier architecture setup, database & migrations, JWT authentication with real-time email OTP, custom guards, mess & dual invite management, PR reviews, Postman merging, Notion API docs, and frontend integration. | [morshedmilton](https://github.com/morshedmilton) |
+| **Member 2 (Sadiya Mohon Auti)** | `23-52092-2` | Meals & Meal Off Module | Daily meal entry tracking, meal-off request and manager approval workflow, DTOs/mapping, and module API testing. | [auti11](https://github.com/auti11) |
+| **Member 3 (Istiar Hossain Munna)** | `23-51596-2` | Bazar & Deposits Module | Shared grocery expense tracking, personal-pocket auto-deposit approval logic, member-wise deposit ledger, DTOs/mapping, and module API testing. | [MUNNA6633](https://github.com/MUNNA6633) |
+| **Member 4 (Mohammad Ashraf Hossen)** | `23-54672-3` | Utility Bills & Monthly Statement Engine | Fixed utility bill management, automated meal rate and final member balance calculation, DTOs/mapping, and module API testing. | [ANsiete](https://github.com/ANsiete) |
+
 ## 4-Member Module and 10-Model Breakdown
 
 The API is split across 4 modules, 9 controllers, and 39 controller endpoints (plus `/health` and `/health/ready` health checks in `Program.cs`).
 
-| Module | Scope | Controllers & Route Prefixes | Endpoints |
-|---|---|---|---|
-| **M1** | Auth, Mess & Invitations | `AuthController` (`api/auth`, 6), `MessController` (`api/mess`, 4), `InvitationController` (`api/invitations`, 8) | **18** |
-| **M2** | Meals & Meal-Off Requests | `MealController` (`api/meals`, 4), `MealOffController` (`api/mealoff`, 3) | **7** |
-| **M3** | Bazar Expenses & Deposits | `BazarController` (`api/bazar`, 4), `DepositController` (`api/deposits`, 3) | **7** |
-| **M4** | Utility Bills & Statements | `UtilityBillController` (`api/utilitybills`, 4), `StatementController` (`api/statements`, 3) | **7** |
-| **Total** | | **9 Controllers** | **39** |
+| Module | Owner | Scope | Controllers & Route Prefixes | Endpoints |
+|---|---|---|---|---|
+| **M1** | Member 1 (Md. Morshed Milton) | Auth, Mess & Invitations | `AuthController` (`api/auth`, 6), `MessController` (`api/mess`, 4), `InvitationController` (`api/invitations`, 8) | **18** |
+| **M2** | Member 2 (Sadiya Mohon Auti) | Meals & Meal-Off Requests | `MealController` (`api/meals`, 4), `MealOffController` (`api/mealoff`, 3) | **7** |
+| **M3** | Member 3 (Istiar Hossain Munna) | Bazar Expenses & Deposits | `BazarController` (`api/bazar`, 4), `DepositController` (`api/deposits`, 3) | **7** |
+| **M4** | Member 4 (Mohammad Ashraf Hossen) | Utility Bills & Statements | `UtilityBillController` (`api/utilitybills`, 4), `StatementController` (`api/statements`, 3) | **7** |
+| **Total** | **4 Members** | | **9 Controllers** | **39** |
 
 ### Database Models (`MessMate.DAL/Model/`)
 
@@ -95,10 +106,10 @@ Ready-to-use Postman collections and environments are in the `postman/` folder.
 Import the full collection or any individual member collection:
 
 - **Full API (all 39 requests):** `postman/MessMate_Full_API.postman_collection.json`
-- **Member 1 (18 requests):** `postman/M1_Auth_Mess_Invitations.postman_collection.json`
-- **Member 2 (7 requests):** `postman/M2_Meals_MealOff.postman_collection.json`
-- **Member 3 (7 requests):** `postman/M3_Bazar_Deposits.postman_collection.json`
-- **Member 4 (7 requests):** `postman/M4_UtilityBills_Statements.postman_collection.json`
+- **Member 1 (Md. Morshed Milton) (18 requests):** `postman/M1_Auth_Mess_Invitations.postman_collection.json`
+- **Member 2 (Sadiya Mohon Auti) (7 requests):** `postman/M2_Meals_MealOff.postman_collection.json`
+- **Member 3 (Istiar Hossain Munna) (7 requests):** `postman/M3_Bazar_Deposits.postman_collection.json`
+- **Member 4 (Mohammad Ashraf Hossen) (7 requests):** `postman/M4_UtilityBills_Statements.postman_collection.json`
 
 ### Quick Import Steps
 

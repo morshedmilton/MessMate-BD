@@ -1,11 +1,22 @@
 # MessMate BD API Documentation
 
+**MessMate BD: Shared Mess Meal, Expense, and Monthly Bill Management Web API**
+
 The backend is a .NET 10 ASP.NET Core Web API in `MessMate-BD`. All controllers for M1 to M4 live in `MessMate/Controllers/*.cs`.
 
 - Live base URL: `https://messmate-bd-live.onrender.com` (Render free, Singapore)
 - Local base URL: `http://localhost:5011` (see `MessMate/Properties/launchSettings.json`)
 - Postman: `postman/MessMate_Full_API.postman_collection.json` (plus the 4 separate member collections `M1_Auth_Mess_Invitations.postman_collection.json`, `M2_Meals_MealOff.postman_collection.json`, `M3_Bazar_Deposits.postman_collection.json`, `M4_UtilityBills_Statements.postman_collection.json`) with `postman/MessMate_Live_Render.postman_environment.json` and `postman/MessMate_Local.postman_environment.json`
 - Last live M1 to M3 Newman run (2026-12-19): 67 requests, 107 assertions, 0 failed (`artifacts/newman-report.html` in `MessMate-BD-Web`). M4 merged into `main` on 2026-12-20 with 62 integration checks passing before merge (`reviews/PR_M4_Billing_Audit_Report.md`), and all 39 endpoints are now enabled in the Postman collection.
+
+## Team Contributors
+
+| Member | AIUB ID | Module | Role | GitHub |
+| --- | --- | --- | --- | --- |
+| **Member 1 (Md. Morshed Milton)** | `23-51579-2` | Foundation, Auth & Mess Module | 3-tier architecture setup, database & migrations, JWT authentication with real-time email OTP, custom guards, mess & dual invite management, PR reviews, Postman merging, Notion API docs, and frontend integration. | [morshedmilton](https://github.com/morshedmilton) |
+| **Member 2 (Sadiya Mohon Auti)** | `23-52092-2` | Meals & Meal Off Module | Daily meal entry tracking, meal-off request and manager approval workflow, DTOs/mapping, and module API testing. | [auti11](https://github.com/auti11) |
+| **Member 3 (Istiar Hossain Munna)** | `23-51596-2` | Bazar & Deposits Module | Shared grocery expense tracking, personal-pocket auto-deposit approval logic, member-wise deposit ledger, DTOs/mapping, and module API testing. | [MUNNA6633](https://github.com/MUNNA6633) |
+| **Member 4 (Mohammad Ashraf Hossen)** | `23-54672-3` | Utility Bills & Monthly Statement Engine | Fixed utility bill management, automated meal rate and final member balance calculation, DTOs/mapping, and module API testing. | [ANsiete](https://github.com/ANsiete) |
 
 ## How auth works
 
@@ -33,6 +44,8 @@ Each fixture account verifies its email once. OTP rows sit in `OtpVerifications`
 ---
 
 ## M1: Auth, Mess, Invitations (18 endpoints) - LIVE
+
+Owner: Member 1 (Md. Morshed Milton) | ID: `23-51579-2` | GitHub: [morshedmilton](https://github.com/morshedmilton)
 
 ### Auth (6)
 
@@ -85,6 +98,8 @@ Request bodies: Invite By Username `{ username }`; Create Invite Link, Accept, R
 
 ## M2: Meals and Meal Off (7 endpoints) - LIVE
 
+Owner: Member 2 (Sadiya Mohon Auti) | ID: `23-52092-2` | GitHub: [auti11](https://github.com/auti11)
+
 ### Meals (4)
 
 | Method | Path | Auth | Purpose | Success |
@@ -112,6 +127,8 @@ Bodies: Create `{ fromDate, toDate, reason }`; Review `{ status: "Approved" | "R
 
 ## M3: Bazar and Deposits (7 endpoints) - LIVE
 
+Owner: Member 3 (Istiar Hossain Munna) | ID: `23-51596-2` | GitHub: [MUNNA6633](https://github.com/MUNNA6633)
+
 ### Bazar (4)
 
 | Method | Path | Auth | Purpose | Success |
@@ -138,6 +155,8 @@ Create body: `{ amount, depositDate: "YYYY-MM-DD", note }`.
 ---
 
 ## M4: Utility Bills and Monthly Statement (7 endpoints) - LIVE
+
+Owner: Member 4 (Mohammad Ashraf Hossen) | ID: `23-54672-3` | GitHub: [ANsiete](https://github.com/ANsiete)
 
 ### Utility Bills (4)
 
@@ -169,10 +188,10 @@ Bodies and fields:
 
 ## Endpoint count
 
-| Module | Endpoints | Status | Live run |
-| --- | --- | --- | --- |
-| M1 Auth, Mess, Invitations | 18 | LIVE | Passed |
-| M2 Meals, Meal Off | 7 | LIVE | Passed |
-| M3 Bazar, Deposits | 7 | LIVE | Passed |
-| M4 Utility Bills, Statement | 7 | LIVE | Merged (62/62 pre-merge checks passed) |
-| Total | 39 | 39 of 39 live | All 39 endpoints active in Postman |
+| Module | Owner | Endpoints | Status | Live run |
+| --- | --- | --- | --- | --- |
+| M1 Auth, Mess, Invitations | Member 1 (Md. Morshed Milton) | 18 | LIVE | Passed |
+| M2 Meals, Meal Off | Member 2 (Sadiya Mohon Auti) | 7 | LIVE | Passed |
+| M3 Bazar, Deposits | Member 3 (Istiar Hossain Munna) | 7 | LIVE | Passed |
+| M4 Utility Bills, Statement | Member 4 (Mohammad Ashraf Hossen) | 7 | LIVE | Merged (62/62 pre-merge checks passed) |
+| Total | 4 Members | 39 | 39 of 39 live | All 39 endpoints active in Postman |

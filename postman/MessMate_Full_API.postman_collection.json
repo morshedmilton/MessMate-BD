@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "00000000-0000-4000-8000-000000000000",
     "name": "MessMate BD Full API (M1 + M2 + M3 + M4)",
-    "description": "Complete MessMate BD API collection covering all 39 exact controller endpoints across M1-M4 grouped by member and model. Uses {{baseUrl}} and collection-level Bearer {{token}} (with noauth on public routes).",
+    "description": "MessMate BD: Shared Mess Meal, Expense, and Monthly Bill Management Web API. Covers all 39 exact controller endpoints across Member 1 (Md. Morshed Milton, 23-51579-2), Member 2 (Sadiya Mohon Auti, 23-52092-2), Member 3 (Istiar Hossain Munna, 23-51596-2), and Member 4 (Mohammad Ashraf Hossen, 23-54672-3). Uses {{baseUrl}} and collection-level Bearer {{token}} (with noauth on public routes).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -75,6 +75,7 @@
   "item": [
     {
       "name": "M1 - Auth, Mess & Invitations",
+      "description": "Member 1 (Md. Morshed Milton) | ID: 23-51579-2 | GitHub: https://github.com/morshedmilton | Foundation, Auth & Mess Module (18 endpoints): User & OtpVerification, Mess, MessInvitation.",
       "item": [
         {
           "name": "User & OtpVerification",
@@ -716,6 +717,7 @@
     },
     {
       "name": "M2 - Meals & Meal Off",
+      "description": "Member 2 (Sadiya Mohon Auti) | ID: 23-52092-2 | GitHub: https://github.com/auti11 | Meals & Meal Off Module (7 endpoints): MealEntry, MealOffRequest.",
       "item": [
         {
           "name": "MealEntry",
@@ -960,6 +962,7 @@
     },
     {
       "name": "M3 - Bazar & Deposits",
+      "description": "Member 3 (Istiar Hossain Munna) | ID: 23-51596-2 | GitHub: https://github.com/MUNNA6633 | Bazar & Deposits Module (7 endpoints): BazarExpense, MemberDeposit.",
       "item": [
         {
           "name": "BazarExpense",
@@ -1184,6 +1187,7 @@
     },
     {
       "name": "M4 - Utility Bills & Statements",
+      "description": "Member 4 (Mohammad Ashraf Hossen) | ID: 23-54672-3 | GitHub: https://github.com/ANsiete | Utility Bills & Monthly Statement Engine (7 endpoints): FixedUtilityBill, MonthlyStatement.",
       "item": [
         {
           "name": "FixedUtilityBill",
