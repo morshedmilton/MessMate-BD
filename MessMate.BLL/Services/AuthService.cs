@@ -128,19 +128,22 @@ namespace MessMate.BLL.Services
                 return Pass("Your email is already verified. You can log in now.", null);
             }
 
-            OtpVerification? otp = await _otpRepository.GetLatestValidOtpAsync(user.Id, "Register");
-            if (otp == null)
+            List<OtpVerification> validOtps = await _otpRepository.GetValidOtpsAsync(user.Id, "Register");
+            if (validOtps.Count == 0)
             {
                 return Fail("The code has expired or was never sent. Please ask for a new code.");
             }
 
-            if (otp.OtpCode != dto.OtpCode.Trim())
+            // Strip whitespace in case copying from a spaced HTML email adds spaces inside the 6 digits.
+            string submittedCode = NormalizeOtpCode(dto.OtpCode);
+            OtpVerification? matchedOtp = FindMatchingOtp(validOtps, submittedCode);
+            if (matchedOtp == null)
             {
                 return Fail("That code is not correct. Please check the email again.");
             }
 
-            // One-time use: burn the code before the account change, so it cannot be replayed.
-            await _otpRepository.MarkAsUsedAsync(otp);
+            // One-time use: burn every open registration OTP once one succeeds so none can be replayed.
+            await _otpRepository.MarkAllAsUsedAsync(user.Id, "Register");
 
             user.IsEmailVerified = true;
             await _userRepository.UpdateAsync(user);
@@ -232,18 +235,20 @@ namespace MessMate.BLL.Services
             }
 
             // Same purpose string as ForgotPassword, so only a reset code can be used here.
-            OtpVerification? otp = await _otpRepository.GetLatestValidOtpAsync(user.Id, "ForgotPassword");
-            if (otp == null)
+            List<OtpVerification> validOtps = await _otpRepository.GetValidOtpsAsync(user.Id, "ForgotPassword");
+            if (validOtps.Count == 0)
             {
                 return Fail("The reset code has expired or was never sent. Please ask for a new one.");
             }
 
-            if (otp.OtpCode != dto.OtpCode.Trim())
+            string submittedCode = NormalizeOtpCode(dto.OtpCode);
+            OtpVerification? matchedOtp = FindMatchingOtp(validOtps, submittedCode);
+            if (matchedOtp == null)
             {
                 return Fail("That reset code is not correct. Please check the email again.");
             }
 
-            await _otpRepository.MarkAsUsedAsync(otp);
+            await _otpRepository.MarkAllAsUsedAsync(user.Id, "ForgotPassword");
 
             // A new hash replaces the old one, so the previous password stops working.
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
@@ -300,6 +305,38 @@ namespace MessMate.BLL.Services
 
             JwtSecurityTokenHandler handler = new JwtSecurityTokenHandler();
             return handler.WriteToken(token);
+        }
+
+        private static string NormalizeOtpCode(string rawCode)
+        {
+            if (string.IsNullOrEmpty(rawCode))
+            {
+                return string.Empty;
+            }
+
+            StringBuilder clean = new StringBuilder(rawCode.Length);
+            foreach (char ch in rawCode)
+            {
+                if (char.IsWhiteSpace(ch) == false)
+                {
+                    clean.Append(ch);
+                }
+            }
+
+            return clean.ToString();
+        }
+
+        private static OtpVerification? FindMatchingOtp(List<OtpVerification> validOtps, string submittedCode)
+        {
+            foreach (OtpVerification candidate in validOtps)
+            {
+                if (candidate.OtpCode == submittedCode)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
         }
 
         private AuthResult Fail(string message)
